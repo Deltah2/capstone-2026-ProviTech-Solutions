@@ -1,15 +1,16 @@
 /* =====================================================================
-   ProviTech Solutions | Hub Providencia — Controlador del Tótem iPad (/totem)
-   - Lector de cámara QR real (html5-qrcode) para tokens opacos (prov_qr_...)
-   - Teclado numérico táctil con máscara de privacidad de RUT (12.***.678-5)
-   - Cuenta regresiva sincronizada con el reloj del servidor (serverNow)
-   - Retorno automático a pantalla inicial tras 15s de inactividad
-   - Detección de desconexión y reconexión automática por Socket.IO
+   ProviTech Solutions | Hub Providencia — Controlador Integral del Tótem iPad (/totem)
+   Incluye en un solo kiosco táctil:
+   1. Check-in Anti-Fantasmas (Teclado RUT táctil + Lector Cámara QR html5-qrcode)
+   2. Inicio de Sesión y Reserva Presencial en el Tótem (con Check-in inmediato)
+   3. Creación de Cuenta (Identidad Única) directamente en el Tótem de recepción
+   4. Cierre y retorno automático por inactividad para privacidad del vecino
 ===================================================================== */
 
-const INACTIVIDAD_MAX_SEG = 15;
+const INACTIVIDAD_MAX_SEG = 20;
 
 const TotemState = {
+  flujo: 'checkin', // 'checkin' | 'login' | 'registro'
   metodo: 'rut', // 'rut' | 'qr'
   reservas: [],
   credencialesDemo: [],
@@ -19,13 +20,64 @@ const TotemState = {
   inactividadRestante: 0,
   qrScanner: null,
   camaraActiva: false,
-  facingMode: 'environment', // 'environment' (trasera) | 'user' (frontal iPad)
+  facingMode: 'environment',
   procesandoQr: false
 };
 
-/* ---- Gestión de Inactividad (Auto-retorno a pantalla inicial) ---- */
+/* ---- Navegación de Flujos del Tótem ---- */
+function cambiarFlujoTotem(flujo) {
+  TotemState.flujo = flujo;
+  CatalogoState.modoTotem = true;
+
+  const btnCheckin = $('btnModoCheckin');
+  const btnLogin = $('btnModoLogin');
+  const btnReg = $('btnModoRegistro');
+
+  const clsOn =
+    'touch-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-provi-500 text-navy-950 shadow-md';
+  const clsOff =
+    'touch-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-white/10 text-navy-100 hover:bg-white/15';
+
+  if (btnCheckin) btnCheckin.className = flujo === 'checkin' ? clsOn : clsOff;
+  if (btnLogin) btnLogin.className = flujo === 'login' ? clsOn : clsOff;
+  if (btnReg) btnReg.className = flujo === 'registro' ? clsOn : clsOff;
+
+  $('flujoCheckin')?.classList.toggle('hidden', flujo !== 'checkin');
+  $('flujoPortalTotem')?.classList.toggle('hidden', flujo !== 'login');
+  $('flujoRegistroTotem')?.classList.toggle('hidden', flujo !== 'registro');
+
+  if (flujo !== 'checkin') {
+    detenerCamaraQr();
+    registrarActividadTotem(true);
+  }
+
+  if (flujo === 'login') {
+    actualizarVistaPortalEnTotem();
+  }
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function actualizarVistaPortalEnTotem() {
+  const tieneUsuario = Boolean(currentUser && currentUser.rut);
+  $('totemLoginPrompt')?.classList.toggle('hidden', tieneUsuario);
+  $('totemPortalContent')?.classList.toggle('hidden', !tieneUsuario);
+
+  const activeBar = $('totemUserActiveBar');
+  if (activeBar) {
+    activeBar.classList.toggle('hidden', !tieneUsuario);
+    activeBar.classList.toggle('flex', tieneUsuario);
+  }
+  if (tieneUsuario && $('totemActiveUserName')) {
+    $('totemActiveUserName').textContent = `${currentUser.nombre} (${rutMask(currentUser.rut)})`;
+    renderCredencialUI();
+    cargarDisponibilidadCatalogo();
+  }
+}
+
+/* ---- Gestión de Inactividad (Retorno automático a pantalla limpia) ---- */
 function registrarActividadTotem(iniciarCuenta = false) {
-  if (iniciarCuenta || $('tRut')?.value || TotemState.totemMsg) {
+  if (iniciarCuenta || TotemState.flujo !== 'checkin' || $('tRut')?.value || TotemState.totemMsg || currentUser) {
     TotemState.inactividadRestante = INACTIVIDAD_MAX_SEG;
   } else {
     TotemState.inactividadRestante = 0;
@@ -51,10 +103,95 @@ function actualizarBadgeInactividad() {
 function resetearPantallaTotem() {
   TotemState.totemMsg = null;
   TotemState.inactividadRestante = 0;
+  currentUser = null;
+  CatalogoState.user = null;
+  setStoredRut('');
   if ($('tRut')) $('tRut').value = '';
+  if ($('totemPortalRutInput')) $('totemPortalRutInput').value = '';
+  if ($('totemRegForm')) $('totemRegForm').reset();
   actualizarDisplayRutEnmascarado();
   actualizarBadgeInactividad();
+  actualizarVistaPortalEnTotem();
+  cambiarFlujoTotem('checkin');
   renderTotemUI();
+}
+
+/* ---- Iniciar Sesión o Crear Cuenta desde el Tótem ---- */
+async function entrarPortalEnTotemConRut() {
+  const val = $('tRut')?.value || '';
+  if (rutValid(val)) {
+    const user = await cargarSesionPorRut(val, true);
+    if (user) {
+      cambiarFlujoTotem('login');
+      toast('Cuenta abierta en el Tótem', `Hola, ${user.nombre}. Selecciona un espacio para reservar.`, 'ok');
+      return;
+    }
+    // Si el RUT es válido pero no existe aún, llevar a Crear Cuenta en el Tótem con el RUT pre-cargado
+    cambiarFlujoTotem('registro');
+    if ($('trRut')) $('trRut').value = rutFormat(val);
+    toast('RUT nuevo en el Hub', 'Completa tus datos aquí en el Tótem para crear tu Identidad Única.', 'info');
+    return;
+  }
+  cambiarFlujoTotem('login');
+}
+
+async function loginPortalDesdeTotem(rutDirecto) {
+  const val = rutDirecto || $('totemPortalRutInput')?.value || '';
+  if (!rutValid(val)) {
+    toast('RUT inválido', 'Ingresa un RUT chileno válido.', 'warn');
+    return;
+  }
+  const user = await cargarSesionPorRut(val, true);
+  if (user) {
+    registrarActividadTotem(true);
+    actualizarVistaPortalEnTotem();
+    toast('Sesión activa en Tótem', `Bienvenido/a, ${user.nombre}.`, 'ok');
+  } else {
+    cambiarFlujoTotem('registro');
+    if ($('trRut')) $('trRut').value = rutFormat(val);
+    toast('Usuario no registrado aún', 'Crea tu Identidad Única en este formulario.', 'info');
+  }
+}
+
+function autocompletarRegistroTotem() {
+  if ($('trRut')) $('trRut').value = '12.345.678-5';
+  if ($('trNombre')) $('trNombre').value = 'Camila Fuentes Rojas';
+  if ($('trCorreo')) $('trCorreo').value = 'camila.fuentes@ejemplo.cl';
+  if ($('trTipo')) $('trTipo').value = 'Emprendedor';
+  if ($('trComuna')) $('trComuna').value = 'Providencia';
+  if ($('trRubro')) $('trRubro').value = 'Tecnología y Software';
+  registrarActividadTotem(true);
+}
+
+async function registrarUsuarioDesdeTotem(ev) {
+  if (ev) ev.preventDefault();
+  const payload = {
+    rut: $('trRut')?.value.trim() || '',
+    nombre: $('trNombre')?.value.trim() || '',
+    correo: $('trCorreo')?.value.trim() || '',
+    tipo_usuario: $('trTipo')?.value || '',
+    comuna: $('trComuna')?.value || '',
+    rubro: $('trRubro')?.value || ''
+  };
+
+  if (!rutValid(payload.rut)) {
+    toast('RUT inválido', 'Verifica los números y el dígito verificador.', 'warn');
+    return;
+  }
+
+  try {
+    const data = await apiFetch('/api/usuarios', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    currentUser = data.usuario;
+    CatalogoState.user = currentUser;
+    registrarActividadTotem(true);
+    toast('¡Identidad Única Creada!', 'Tu credencial QR está lista. Ahora puedes reservar tu espacio aquí.', 'ok');
+    cambiarFlujoTotem('login');
+  } catch (err) {
+    toast('No se pudo crear la cuenta', err.message, 'bad');
+  }
 }
 
 /* ---- Teclado Táctil y Privacidad de RUT ---- */
@@ -103,7 +240,6 @@ function teclaRut(key) {
   registrarActividadTotem(Boolean(inp.value));
 }
 
-/* ---- Cambio entre Teclado RUT y Cámara QR ---- */
 function cambiarMetodoTotem(metodo) {
   TotemState.metodo = metodo;
   const tabRut = $('tabMetodoRut');
@@ -113,16 +249,16 @@ function cambiarMetodoTotem(metodo) {
 
   if (metodo === 'qr') {
     tabQr.className =
-      'touch-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition bg-provi-500 text-navy-950 shadow';
+      'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-provi-500 text-navy-950 shadow';
     tabRut.className =
-      'touch-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition text-navy-100 hover:text-white';
+      'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition text-navy-100 hover:text-white';
     panelRut.classList.add('hidden');
     panelQr.classList.remove('hidden');
   } else {
     tabRut.className =
-      'touch-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition bg-provi-500 text-navy-950 shadow';
+      'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-provi-500 text-navy-950 shadow';
     tabQr.className =
-      'touch-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition text-navy-100 hover:text-white';
+      'touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition text-navy-100 hover:text-white';
     panelQr.classList.add('hidden');
     panelRut.classList.remove('hidden');
     detenerCamaraQr();
@@ -133,7 +269,7 @@ function cambiarMetodoTotem(metodo) {
 /* ---- Escáner de Cámara Real en iPad (html5-qrcode) ---- */
 async function iniciarCamaraQr() {
   if (!window.Html5Qrcode) {
-    toast('Librería QR no disponible', 'Usa el botón de simulación o digita tu RUT.', 'warn');
+    toast('Librería QR no disponible', 'Usa el teclado RUT.', 'warn');
     return;
   }
 
@@ -151,10 +287,7 @@ async function iniciarCamaraQr() {
 
     await TotemState.qrScanner.start(
       { facingMode: TotemState.facingMode },
-      {
-        fps: 10,
-        qrbox: { width: 210, height: 210 }
-      },
+      { fps: 10, qrbox: { width: 210, height: 210 } },
       async (decodedText) => {
         if (TotemState.procesandoQr) return;
         TotemState.procesandoQr = true;
@@ -164,9 +297,7 @@ async function iniciarCamaraQr() {
           TotemState.procesandoQr = false;
         }, 2500);
       },
-      () => {
-        // Ignorar frames sin QR detectado
-      }
+      () => {}
     );
   } catch (err) {
     TotemState.camaraActiva = false;
@@ -174,13 +305,16 @@ async function iniciarCamaraQr() {
     $('btnSwitchCam')?.classList.add('hidden');
     $('btnStopCam')?.classList.add('hidden');
 
-    const requiereHttps = window.location.protocol !== 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1';
+    const requiereHttps =
+      window.location.protocol !== 'https:' &&
+      window.location.hostname !== 'localhost' &&
+      window.location.hostname !== '127.0.0.1';
     TotemState.totemMsg = {
       tipo: 'info',
       t: requiereHttps ? 'La cámara en iPadOS requiere conexión HTTPS' : 'No se pudo acceder a la cámara',
       d: requiereHttps
-        ? 'Safari en iPad exige HTTPS (Cloudflare Tunnel o ngrok) para abrir la cámara. Mientras estás en HTTP local, puedes usar el teclado RUT o el botón "Simular Lectura de QR Personal".'
-        : `Detalle: ${err.message || err}. Verifica los permisos de cámara del navegador o utiliza el ingreso por RUT.`
+        ? 'Safari en iPad exige HTTPS (Cloudflare Tunnel o ngrok) para abrir la cámara. Puedes usar el teclado RUT o el botón "Escanear Credencial QR Digital".'
+        : `Verifica los permisos de cámara del navegador o utiliza el teclado RUT.`
     };
     registrarActividadTotem(true);
     renderTotemUI();
@@ -193,7 +327,7 @@ async function detenerCamaraQr() {
       await TotemState.qrScanner.stop();
       await TotemState.qrScanner.clear();
     } catch {
-      // ignore stop errors
+      // ignore
     }
   }
   TotemState.camaraActiva = false;
@@ -213,14 +347,6 @@ async function cargarEstadoTotem() {
     const data = await apiFetch('/api/totem/estado');
     TotemState.reservas = data.reservas || [];
     TotemState.credencialesDemo = data.credencialesDemo || [];
-
-    const modoPill = $('totemModoPill');
-    if (modoPill) {
-      modoPill.textContent = data.demoMode ? 'Modo Demo Activo (15m desde creación)' : 'Modo Horario Oficial';
-    }
-
-    const pendCount = TotemState.reservas.filter((r) => r.estado === 'pendiente_checkin').length;
-    renderAppHeader({ activePage: 'totem', pendingCount: pendCount });
     renderTotemUI();
   } catch (err) {
     console.error('[Tótem] Error al cargar estado:', err.message);
@@ -256,16 +382,14 @@ function renderTotemUI() {
           const rem = pen && r.deadline_ts ? Math.max(0, r.deadline_ts - now) : 0;
 
           return `<div onclick="selTotem('${r._id}')" role="button" tabindex="0"
-            class="touch-btn rounded-xl border p-3.5 cursor-pointer transition ${
+            class="touch-btn rounded-xl border p-3 cursor-pointer transition ${
               sel
                 ? 'border-provi-300 bg-white/15 ring-2 ring-provi-400/50'
                 : 'border-white/10 bg-white/5 hover:bg-white/10'
             }">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="font-bold text-base truncate flex items-center gap-1.5">
-                  ${esc(r.usuario_nombre)}
-                </div>
+                <div class="font-bold text-sm sm:text-base truncate">${esc(r.usuario_nombre)}</div>
                 <div class="text-xs text-navy-100/75 tabular truncate mt-0.5">
                   <span class="font-mono text-provi-200">${esc(r.usuario_rut_masked)}</span> · ${esc(r.espacio_nombre)} · ${
             r.slot === 'DIA' ? 'Pase diario' : r.bloque?.inicio
@@ -275,7 +399,7 @@ function renderTotemUI() {
               ${
                 pen
                   ? `<div class="shrink-0 text-right">
-                      <div class="text-2xl font-extrabold tabular leading-none ${
+                      <div class="text-xl sm:text-2xl font-extrabold tabular leading-none ${
                         rem < 3 * 60000 ? 'text-rose-300' : 'text-amber-200'
                       }" data-totem-timer="${r._id}" data-deadline-ts="${r.deadline_ts}">
                         ${fmtTimer(rem)}
@@ -285,7 +409,7 @@ function renderTotemUI() {
                   : ''
               }
             </div>
-            <div class="mt-2.5 flex items-center gap-2">
+            <div class="mt-2 flex items-center gap-2">
               <span class="inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2.5 py-0.5 ${e.dark}">
                 <i data-lucide="${e.icon}" class="w-3 h-3"></i>${esc(e.txt)}
               </span>
@@ -308,7 +432,7 @@ function renderTotemUI() {
 
   const m = TotemState.totemMsg;
   msgEl.innerHTML = m
-    ? `<div class="rounded-2xl border p-4 flex gap-3.5 items-start shadow-lg ${
+    ? `<div class="rounded-2xl border p-4 flex gap-3 items-start shadow-lg ${
         m.tipo === 'ok'
           ? 'bg-emerald-400/15 border-emerald-300/40'
           : m.tipo === 'bad'
@@ -317,12 +441,20 @@ function renderTotemUI() {
       }">
         <i data-lucide="${
           m.tipo === 'ok' ? 'circle-check-big' : m.tipo === 'bad' ? 'ghost' : 'info'
-        }" class="w-7 h-7 shrink-0 mt-0.5 ${
+        }" class="w-6 h-6 shrink-0 mt-0.5 ${
         m.tipo === 'ok' ? 'text-emerald-300' : m.tipo === 'bad' ? 'text-rose-300' : 'text-provi-300'
       }"></i>
         <div class="min-w-0 flex-1">
-          <div class="font-bold text-base sm:text-lg leading-snug">${esc(m.t)}</div>
-          <div class="text-sm text-navy-100/85 mt-0.5">${esc(m.d)}</div>
+          <div class="font-bold text-base leading-snug">${esc(m.t)}</div>
+          <div class="text-xs sm:text-sm text-navy-100/85 mt-0.5">${esc(m.d)}</div>
+          ${
+            m.mostrarBotonReservar
+              ? `<button type="button" onclick="entrarPortalEnTotemConRut()"
+                  class="touch-btn mt-2.5 rounded-xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-bold text-xs px-3.5 py-2 inline-flex items-center gap-1.5">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Reservar un espacio ahora en el Tótem →
+                </button>`
+              : ''
+          }
         </div>
       </div>`
     : '';
@@ -330,7 +462,7 @@ function renderTotemUI() {
   if (window.lucide) window.lucide.createIcons();
 }
 
-/* ---- Operaciones de Check-in contra el Servidor (/api/checkin) ---- */
+/* ---- Check-in contra el Servidor ---- */
 async function procesarCheckinServidor(payload) {
   try {
     const res = await apiFetch('/api/checkin', {
@@ -343,20 +475,21 @@ async function procesarCheckinServidor(payload) {
     TotemState.totemMsg = {
       tipo: 'ok',
       t: `¡Check-in confirmado! · ${r.usuario_nombre} (${r.usuario_rut_masked})`,
-      d: `${r.espacio_nombre} (${r.slot === 'DIA' ? 'Pase diario' : r.bloque?.inicio}): estado cambiado a “En Uso (Confirmado)”.`
+      d: `${r.espacio_nombre} (${r.slot === 'DIA' ? 'Pase diario' : r.bloque?.inicio}): asistencia validada. ¡Bienvenido/a!`
     };
     if ($('tRut')) $('tRut').value = '';
     actualizarDisplayRutEnmascarado();
     registrarActividadTotem(true);
-    toast('Check-in confirmado en servidor', `${r.usuario_nombre} · ${r.espacio_nombre} → En Uso`, 'ok');
+    toast('Check-in confirmado', `${r.usuario_nombre} · ${r.espacio_nombre} → En Uso`, 'ok');
     await cargarEstadoTotem();
   } catch (err) {
     TotemState.totemMsg = {
       tipo: err.payload?.codigo === 'EXPIRADA_NO_SHOW' ? 'bad' : 'info',
       t: err.payload?.usuario_nombre
         ? `${err.payload.usuario_nombre} (${err.payload.usuario_rut_masked || ''})`
-        : 'No se pudo completar el Check-in',
-      d: err.message
+        : 'Sin reservas pendientes de Check-in',
+      d: err.message,
+      mostrarBotonReservar: err.payload?.codigo === 'SIN_RESERVAS' || err.payload?.codigo === 'EXPIRADA_NO_SHOW'
     };
     registrarActividadTotem(true);
     renderTotemUI();
@@ -369,7 +502,7 @@ async function confirmarPorRutInput() {
     TotemState.totemMsg = {
       tipo: 'info',
       t: 'RUT inválido',
-      d: 'Por favor revisa los números y el dígito verificador (Módulo 11).'
+      d: 'Revisa los números y el dígito verificador.'
     };
     registrarActividadTotem(true);
     renderTotemUI();
@@ -382,7 +515,6 @@ async function confirmarPorRutInput() {
 }
 
 async function simularEscaneoQrToken() {
-  // Busca primero una credencial que coincida con la reserva seleccionada, o la sesión activa del navegador, o la primera pendiente
   const reservaSel = TotemState.reservas.find(
     (r) => r._id === TotemState.totemSel && r.estado === 'pendiente_checkin'
   );
@@ -401,7 +533,7 @@ async function simularEscaneoQrToken() {
   }
 
   if (!credencial || !credencial.qr_token) {
-    toast('No hay credenciales para escanear', 'Crea una reserva para hoy en el Catálogo.', 'warn');
+    toast('No hay reservas pendientes', 'Usa "Iniciar Sesión / Reservar" en el Tótem para crear una.', 'warn');
     return;
   }
 
@@ -416,18 +548,14 @@ async function simularEscaneoQrToken() {
   setTimeout(async () => {
     $('scanL')?.remove();
     await procesarCheckinServidor({ qr_token: credencial.qr_token });
-  }, 650);
+  }, 600);
 }
 
-/* ---- Controles de Demostración (Pitch) ---- */
+/* ---- Controles de Pitch / Demo ---- */
 function obtenerReservaObjetivoDemo() {
   let r = TotemState.reservas.find((x) => x._id === TotemState.totemSel && x.estado === 'pendiente_checkin');
-  if (!r) {
-    r = TotemState.reservas.find((x) => x.estado === 'pendiente_checkin');
-  }
-  if (!r) {
-    toast('No hay reservas en espera de check-in', 'Crea una reserva para hoy en el Catálogo (/catalogo).', 'warn');
-  }
+  if (!r) r = TotemState.reservas.find((x) => x.estado === 'pendiente_checkin');
+  if (!r) toast('No hay reservas en espera', 'Crea una reserva desde el Tótem o la Web.', 'warn');
   return r;
 }
 
@@ -449,31 +577,24 @@ async function demoExpirarSeleccionada() {
     TotemState.totemSel = exp._id;
     TotemState.totemMsg = {
       tipo: 'bad',
-      t: 'Reserva fantasma detectada y liberada',
-      d: `${exp.espacio_nombre} (${exp.slot === 'DIA' ? 'Pase diario' : exp.bloque?.inicio}) de ${exp.usuario_nombre}: liberada automáticamente y disponible otra vez en el catálogo.`
+      t: 'Reserva liberada por inasistencia (> 15 min)',
+      d: `${exp.espacio_nombre} (${exp.slot === 'DIA' ? 'Pase diario' : exp.bloque?.inicio}) de ${exp.usuario_nombre}: el bloque volvió a estar disponible.`
     };
     registrarActividadTotem(true);
     await cargarEstadoTotem();
   } catch (err) {
-    toast('No se pudo expirar la reserva', err.message, 'bad');
+    toast('No se pudo expirar', err.message, 'bad');
   }
 }
 
-/* ---- Modo Kiosco Pantalla Completa ---- */
 function toggleFullscreenKiosk() {
-  const topNav = $('topNavWrapper');
   if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().catch(() => {});
-    if (topNav) topNav.classList.add('hidden');
-  } else {
-    if (document.exitFullscreen && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-    if (topNav) topNav.classList.toggle('hidden');
+  } else if (document.exitFullscreen && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
   }
 }
 
-/* ---- Actualización de Estado de Conexión Visual del Tótem ---- */
 function actualizarEstadoConexionTotem(conectado) {
   const overlay = $('totemOfflineOverlay');
   const pill = $('totemConnPill');
@@ -486,17 +607,16 @@ function actualizarEstadoConexionTotem(conectado) {
       pill.className =
         'inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3 py-1 bg-emerald-400/15 text-emerald-200 border border-emerald-300/30';
       dot.className = 'inline-flex rounded-full h-2 w-2 bg-emerald-400 animate-pulse';
-      label.textContent = 'Conectado en vivo';
+      label.textContent = 'En línea';
     } else {
       pill.className =
         'inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3 py-1 bg-rose-500/25 text-rose-200 border border-rose-400/40';
       dot.className = 'inline-flex rounded-full h-2 w-2 bg-rose-400 animate-ping';
-      label.textContent = 'Sin conexión · Reconectando…';
+      label.textContent = 'Reconectando…';
     }
   }
 }
 
-/* ---- Reloj del Servidor + Tick de Cuentas Regresivas + Inactividad ---- */
 function tickTotem() {
   const now = serverNow();
   const d = new Date(now);
@@ -504,7 +624,6 @@ function tickTotem() {
     $('reloj').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   }
 
-  // Actualizar cuentas regresivas y barras de progreso
   document.querySelectorAll('[data-totem-timer]').forEach((el) => {
     const dl = Number(el.getAttribute('data-deadline-ts'));
     if (!dl) return;
@@ -524,7 +643,6 @@ function tickTotem() {
     el.classList.toggle('bg-amber-300', rem >= 3 * 60000);
   });
 
-  // Cuenta regresiva de inactividad para volver a la pantalla inicial limpia
   if (TotemState.inactividadRestante > 0) {
     TotemState.inactividadRestante--;
     if (TotemState.inactividadRestante <= 0) {
@@ -536,23 +654,27 @@ function tickTotem() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const inp = $('tRut');
-  if (inp) {
-    inp.addEventListener('input', (e) => {
-      e.target.value = rutFormat(e.target.value);
-      actualizarDisplayRutEnmascarado();
-      registrarActividadTotem(Boolean(e.target.value));
-    });
-  }
+  CatalogoState.modoTotem = true;
+
+  ['tRut', 'trRut', 'totemPortalRutInput'].forEach((id) => {
+    const el = $(id);
+    if (el) {
+      el.addEventListener('input', (e) => {
+        e.target.value = rutFormat(e.target.value);
+        if (id === 'tRut') actualizarDisplayRutEnmascarado();
+        registrarActividadTotem(true);
+      });
+    }
+  });
+
+  window.onReservaChanged = () => {
+    registrarActividadTotem(true);
+    cargarEstadoTotem();
+  };
 
   await cargarEstadoTotem();
   tickTotem();
   setInterval(tickTotem, 1000);
-
-  window.onDemoReset = () => {
-    resetearPantallaTotem();
-    cargarEstadoTotem();
-  };
 
   initRealtimeSocket({
     onConnect: () => {
@@ -564,6 +686,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     onStateChange: () => {
       cargarEstadoTotem();
+      if (TotemState.flujo === 'login' && currentUser) {
+        cargarDisponibilidadCatalogo();
+      }
     },
     onReservaExpirada: (payload) => {
       const r = payload?.reserva;
@@ -571,15 +696,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         TotemState.totemSel = r._id;
         TotemState.totemMsg = {
           tipo: 'bad',
-          t: 'Reserva fantasma detectada (Tolerancia > 15 min)',
-          d: `${r.espacio_nombre} ${r.slot === 'DIA' ? '' : r.bloque?.inicio} de ${r.usuario_nombre}: liberada por el servidor y disponible en el catálogo.`
+          t: 'Reserva liberada por inasistencia (> 15 min)',
+          d: `${r.espacio_nombre} ${r.slot === 'DIA' ? '' : r.bloque?.inicio} de ${r.usuario_nombre}: disponible nuevamente.`
         };
         registrarActividadTotem(true);
-        toast(
-          'Liberada por Inasistencia (No-Show)',
-          `${r.espacio_nombre} volvió al catálogo · +1 bloque recuperado`,
-          'bad'
-        );
       }
       cargarEstadoTotem();
     },

@@ -1,10 +1,11 @@
 /* =====================================================================
    ProviTech Solutions | Hub Providencia — Controlador Panel Admin Municipal (/admin)
-   - Protección con PIN validado en servidor (ADMIN_PIN en .env)
-   - KPIs reales calculados desde MongoDB
-   - Gráficos Chart.js en tiempo real
-   - Inspector de Base de Datos NoSQL (usuarios, espacios_reglas, reservas_trazabilidad)
-   - Control remoto del Modo Demo en el servidor
+   - Acceso exclusivo protegido con PIN (ADMIN_PIN en .env)
+   - 4 vistas administrativas:
+     1) KPIs y Analítica (Chart.js)
+     2) Gestión Operativa de Reservas y Trazabilidad en Vivo
+     3) Padrón de Usuarios (Identidad Única Estandarizada)
+     4) Inspector de Base de Datos NoSQL (MongoDB Document Preview)
 ===================================================================== */
 
 const STORAGE_PIN_KEY = 'provitech_admin_pin';
@@ -14,6 +15,7 @@ const C_GHOST = '#E2603A';
 const AdminState = {
   pin: '',
   autenticado: false,
+  tabActual: 'metricas', // 'metricas' | 'reservas' | 'usuarios' | 'nosql'
   jsonTab: 'reservas_trazabilidad',
   dashboardData: null,
   chEspacios: null,
@@ -35,6 +37,29 @@ function savePin(pin) {
   } catch {
     // ignore
   }
+}
+
+function cambiarTabAdmin(tab) {
+  AdminState.tabActual = tab;
+  const tabs = ['metricas', 'reservas', 'usuarios', 'nosql'];
+  tabs.forEach((t) => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    const viewEl = $('admView' + cap);
+    if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
+
+    const btnEl = $('admTab' + cap);
+    if (btnEl) {
+      btnEl.className =
+        t === tab
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-navy-900 text-white flex items-center gap-2'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+    }
+  });
+
+  if (tab === 'reservas') renderTablaReservasAdmin();
+  if (tab === 'usuarios') renderTablaUsuariosAdmin();
+  if (tab === 'nosql') renderInspectorNoSQL();
+  if (window.lucide) window.lucide.createIcons();
 }
 
 function autocompletarPinDemo() {
@@ -69,8 +94,12 @@ async function autenticarPin(ev) {
 
     $('pinGate')?.classList.add('hidden');
     $('adminDashboard')?.classList.remove('hidden');
+    $('btnAdminReset')?.classList.remove('hidden');
+    $('btnAdminReset')?.classList.add('inline-flex');
+    $('btnAdminLock')?.classList.remove('hidden');
+    $('btnAdminLock')?.classList.add('inline-flex');
 
-    toast('Acceso Municipal Concedido', 'Cargando métricas y colecciones NoSQL en tiempo real.', 'ok');
+    toast('Acceso Municipal Concedido', 'Panel de coordinación y analítica desbloqueado.', 'ok');
     await cargarDashboardAdmin();
   } catch (err) {
     if (errEl) {
@@ -88,7 +117,9 @@ function cerrarSesionAdmin() {
   if ($('pinInput')) $('pinInput').value = '';
   $('adminDashboard')?.classList.add('hidden');
   $('pinGate')?.classList.remove('hidden');
-  toast('Panel bloqueado', 'Ingresa el PIN nuevamente para acceder.', 'info');
+  $('btnAdminReset')?.classList.add('hidden');
+  $('btnAdminLock')?.classList.add('hidden');
+  toast('Panel bloqueado', 'Sesión administrativa cerrada.', 'info');
 }
 
 async function cargarDashboardAdmin() {
@@ -99,10 +130,6 @@ async function cargarDashboardAdmin() {
       headers: { 'x-admin-pin': AdminState.pin }
     });
     AdminState.dashboardData = data;
-    renderAppHeader({
-      activePage: 'admin',
-      pendingCount: data.kpis?.pendientesAhora || 0
-    });
     renderDashboardAdminUI();
   } catch (err) {
     if (err.status === 401) {
@@ -135,6 +162,45 @@ async function alternarModoDemoServidor() {
   }
 }
 
+/* ---- Acciones Operativas del Administrador sobre Reservas ---- */
+async function adminConfirmarCheckin(id) {
+  try {
+    await apiFetch('/api/checkin', {
+      method: 'POST',
+      body: JSON.stringify({ reserva_id: id, metodo: 'admin_manual' })
+    });
+    toast('Check-in confirmado por Admin', `Reserva ${id} pasada a En Uso.`, 'ok');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error al confirmar', err.message, 'bad');
+  }
+}
+
+async function adminExpirarNoShow(id) {
+  try {
+    await apiFetch('/api/totem/demo-expirar', {
+      method: 'POST',
+      body: JSON.stringify({ reserva_id: id })
+    });
+    toast('Liberada por No-Show', `El bloque de la reserva ${id} volvió al catálogo.`, 'info');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error al liberar', err.message, 'bad');
+  }
+}
+
+async function adminCancelarReserva(id) {
+  try {
+    await apiFetch(`/api/reservas/${encodeURIComponent(id)}/cancelar`, {
+      method: 'POST'
+    });
+    toast('Reserva cancelada por Admin', `Reserva ${id} cancelada.`, 'info');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error al cancelar', err.message, 'bad');
+  }
+}
+
 function selJson(colName) {
   AdminState.jsonTab = colName;
   renderInspectorNoSQL();
@@ -164,26 +230,28 @@ function renderDashboardAdminUI() {
   if (!data) return;
 
   const k = data.kpis;
+  const cols = data.colecciones || {};
 
-  // Actualizar botón de Modo Demo
+  if ($('admCountReservas')) $('admCountReservas').textContent = String((cols.reservas_trazabilidad || []).length);
+  if ($('admCountUsuarios')) $('admCountUsuarios').textContent = String((cols.usuarios || []).length);
+
   const btnDemo = $('btnToggleDemoMode');
   const dotDemo = $('dotDemoMode');
   const txtDemo = $('txtDemoMode');
   if (btnDemo && dotDemo && txtDemo) {
     if (data.demoMode) {
       btnDemo.className =
-        'rounded-full border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition shadow-sm bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
+        'rounded-xl border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
       dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 animate-pulse';
       txtDemo.textContent = 'Modo Demo Activo (Tolerancia inmediata 15m)';
     } else {
       btnDemo.className =
-        'rounded-full border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition shadow-sm bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100';
+        'rounded-xl border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100';
       dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
-      txtDemo.textContent = 'Modo Horario Oficial (Inicio de bloque + 15m)';
+      txtDemo.textContent = 'Modo Horario Oficial (Inicio bloque + 15m)';
     }
   }
 
-  // Renderizar los 4 KPIs
   const kpiCard = (ic, col, tit, val, sub) => `
     <div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-4 sm:p-5">
       <div class="flex items-center gap-2.5">
@@ -228,7 +296,6 @@ function renderDashboardAdminUI() {
       );
   }
 
-  // Renderizar o actualizar los 2 gráficos Chart.js
   if (window.Chart && data.charts) {
     if (!AdminState.chEspacios || !AdminState.chHoras) {
       crearChartsAdmin(data.charts);
@@ -242,8 +309,159 @@ function renderDashboardAdminUI() {
     }
   }
 
+  renderTablaReservasAdmin();
+  renderTablaUsuariosAdmin();
   renderInspectorNoSQL();
   if (window.lucide) window.lucide.createIcons();
+}
+
+function renderTablaReservasAdmin() {
+  const container = $('admTablaReservas');
+  if (!container || !AdminState.dashboardData) return;
+
+  const todas = AdminState.dashboardData.colecciones?.reservas_trazabilidad || [];
+  const qTexto = ($('admFiltroTexto')?.value || '').trim().toLowerCase();
+  const qEstado = $('admFiltroEstado')?.value || '';
+
+  const filtradas = todas.filter((r) => {
+    if (qEstado && r.estado !== qEstado) return false;
+    if (qTexto) {
+      const str = `${r._id} ${r.usuario_rut} ${r.usuario_nombre} ${r.espacio_nombre}`.toLowerCase();
+      if (!str.includes(qTexto)) return false;
+    }
+    return true;
+  });
+
+  if (!filtradas.length) {
+    container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">No se encontraron reservas con esos filtros.</div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+      <thead>
+        <tr class="border-b border-slate-200 text-slate-400 text-[11px] uppercase tracking-wider">
+          <th class="py-2.5 px-3">ID / Fecha</th>
+          <th class="py-2.5 px-3">Usuario</th>
+          <th class="py-2.5 px-3">Espacio y Bloque</th>
+          <th class="py-2.5 px-3">Estado</th>
+          <th class="py-2.5 px-3">Trazabilidad</th>
+          <th class="py-2.5 px-3 text-right">Acciones Admin</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        ${filtradas
+          .map((r) => {
+            const e = ESTADO_UI[r.estado] || ESTADO_UI.agendada;
+            const remMs = r.deadline_ts ? Math.max(0, r.deadline_ts - serverNow()) : 0;
+            const evCount = Array.isArray(r.eventos) ? r.eventos.length : 0;
+            const ultEv = Array.isArray(r.eventos) && r.eventos.length ? r.eventos[r.eventos.length - 1] : null;
+
+            return `<tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-3">
+                <div class="font-mono font-bold text-navy-900">${esc(r._id)}</div>
+                <div class="text-xs text-slate-400 tabular">${esc(r.fecha)}</div>
+              </td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-navy-900">${esc(r.usuario_nombre)}</div>
+                <div class="text-xs font-mono text-slate-500">${esc(r.usuario_rut)}</div>
+              </td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-slate-800">${esc(r.espacio_nombre)}</div>
+                <div class="text-xs text-slate-500 tabular">${
+                  r.slot === 'DIA' ? 'Pase Diario (09:00–18:00)' : `${r.bloque?.inicio} – ${r.bloque?.fin}`
+                }</div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-flex items-center gap-1 text-xs font-semibold border rounded-full px-2.5 py-0.5 ${e.cls}">
+                  <i data-lucide="${e.icon}" class="w-3 h-3"></i>
+                  ${
+                    r.estado === 'pendiente_checkin' && r.deadline_ts
+                      ? `Espera (<span class="tabular" data-deadline="${r.deadline_ts}">${fmtTimer(remMs)}</span>)`
+                      : esc(e.txt)
+                  }
+                </span>
+              </td>
+              <td class="py-3 px-3">
+                <div class="text-xs text-slate-600 font-medium">${evCount} evento${evCount === 1 ? '' : 's'}</div>
+                ${
+                  ultEv
+                    ? `<div class="text-[11px] font-mono text-slate-400">${esc(ultEv.tipo)}</div>`
+                    : ''
+                }
+              </td>
+              <td class="py-3 px-3 text-right">
+                ${
+                  r.estado === 'pendiente_checkin'
+                    ? `<div class="inline-flex items-center gap-1.5">
+                        <button type="button" onclick="adminConfirmarCheckin('${r._id}')" title="Confirmar Check-in"
+                          class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 text-xs font-semibold transition">
+                          Confirmar
+                        </button>
+                        <button type="button" onclick="adminExpirarNoShow('${r._id}')" title="Liberar por No-Show"
+                          class="rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 text-xs font-semibold transition">
+                          No-Show
+                        </button>
+                        <button type="button" onclick="adminCancelarReserva('${r._id}')" title="Cancelar"
+                          class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 text-xs font-semibold transition">
+                          ✕
+                        </button>
+                      </div>`
+                    : r.estado === 'agendada'
+                      ? `<button type="button" onclick="adminCancelarReserva('${r._id}')"
+                          class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 text-xs font-semibold transition">
+                          Cancelar
+                        </button>`
+                      : `<span class="text-xs text-slate-400">—</span>`
+                }
+              </td>
+            </tr>`;
+          })
+          .join('')}
+      </tbody>
+    </table>`;
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function renderTablaUsuariosAdmin() {
+  const container = $('admTablaUsuarios');
+  if (!container || !AdminState.dashboardData) return;
+
+  const usuarios = AdminState.dashboardData.colecciones?.usuarios || [];
+  container.innerHTML = `
+    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+      <thead>
+        <tr class="border-b border-slate-200 text-slate-400 text-[11px] uppercase tracking-wider">
+          <th class="py-2.5 px-3">RUT</th>
+          <th class="py-2.5 px-3">Nombre y Correo</th>
+          <th class="py-2.5 px-3">Tipo</th>
+          <th class="py-2.5 px-3">Comuna</th>
+          <th class="py-2.5 px-3">Rubro Estandarizado</th>
+          <th class="py-2.5 px-3">Token QR Opaco</th>
+          <th class="py-2.5 px-3 text-center">Reservas Activas</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        ${usuarios
+          .map(
+            (u) => `<tr class="hover:bg-slate-50/80">
+              <td class="py-3 px-3 font-mono font-bold text-navy-900">${esc(u.rut)}</td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-navy-900">${esc(u.nombre)}</div>
+                <div class="text-xs text-slate-400">${esc(u.correo)}</div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="text-xs font-semibold bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-2.5 py-0.5">${esc(u.tipo_usuario)}</span>
+              </td>
+              <td class="py-3 px-3 text-slate-700">${esc(u.comuna)}</td>
+              <td class="py-3 px-3 text-slate-700">${esc(u.rubro)}</td>
+              <td class="py-3 px-3 font-mono text-xs text-slate-500">${esc(u.qr_token)}</td>
+              <td class="py-3 px-3 text-center font-bold tabular text-navy-900">${(u.reservas_activas || []).length}</td>
+            </tr>`
+          )
+          .join('')}
+      </tbody>
+    </table>`;
 }
 
 function renderInspectorNoSQL() {
@@ -398,8 +616,6 @@ function crearChartsAdmin(charts) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  renderAppHeader({ activePage: 'admin', pendingCount: 0 });
-
   const savedPin = getSavedPin();
   if (savedPin) {
     if ($('pinInput')) $('pinInput').value = savedPin;
@@ -416,23 +632,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     onStateChange: () => {
       if (AdminState.autenticado) cargarDashboardAdmin();
     },
-    onReservaExpirada: (payload) => {
-      if (AdminState.autenticado) {
-        const r = payload?.reserva;
-        if (r) {
-          toast('No-Show registrado en métricas', `${r.espacio_nombre} · +1 bloque recuperado`, 'bad');
-        }
-        cargarDashboardAdmin();
-      }
+    onReservaExpirada: () => {
+      if (AdminState.autenticado) cargarDashboardAdmin();
     },
-    onCheckinConfirmado: (payload) => {
-      if (AdminState.autenticado) {
-        const r = payload?.reserva;
-        if (r) {
-          toast('Check-in registrado en métricas', `${r.usuario_nombre} · ${r.espacio_nombre}`, 'ok');
-        }
-        cargarDashboardAdmin();
-      }
+    onCheckinConfirmado: () => {
+      if (AdminState.autenticado) cargarDashboardAdmin();
     },
     onConfigChange: () => {
       if (AdminState.autenticado) cargarDashboardAdmin();

@@ -1,12 +1,138 @@
 /* =====================================================================
-   ProviTech Solutions | Hub Providencia — Módulo Identidad Única (ClaveÚnica / Registro)
-   - Validación de RUT Módulo 11 en tiempo real + validación en servidor
-   - Generación de Credencial Digital con QR Real basado en token opaco (qr_token)
-   - Recuperación de sesión por RUT y sincronización en vivo con Catálogo
+   ProviTech Solutions | Hub Providencia — Flujo Lineal de Identidad Única
+   Paso 1: Iniciar Sesión (con RUT) o Crear Cuenta (Registro único estandarizado)
+   Paso 2: Portal Personal (Catálogo Inteligente, Historial de Reservas y Credencial QR)
 ===================================================================== */
 
 let currentUser = null;
+let seccionPortalActual = 'reservar'; // 'reservar' | 'historial' | 'credencial'
 
+/* ---- Alternar entre "Iniciar Sesión" y "Crear Cuenta" ---- */
+function switchAuthMode(mode) {
+  const isLogin = mode === 'login';
+  const btnLogin = $('btnTabLogin');
+  const btnReg = $('btnTabRegistro');
+  const panelLogin = $('authLoginPanel');
+  const panelReg = $('authRegistroPanel');
+
+  if (btnLogin && btnReg) {
+    btnLogin.className = isLogin
+      ? 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm'
+      : 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900';
+    btnReg.className = !isLogin
+      ? 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm'
+      : 'py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900';
+  }
+
+  if (panelLogin) panelLogin.classList.toggle('hidden', !isLogin);
+  if (panelReg) panelReg.classList.toggle('hidden', isLogin);
+
+  if (isLogin) {
+    $('loginRut')?.focus();
+  } else {
+    $('fRut')?.focus();
+    validarFormIdentidad(false);
+  }
+}
+
+/* ---- Transición Lineal entre Pantalla de Acceso y Portal del Usuario ---- */
+function actualizarVistaLineal() {
+  const autenticado = Boolean(currentUser && currentUser.rut);
+  $('authGateView')?.classList.toggle('hidden', autenticado);
+  $('userPortalView')?.classList.toggle('hidden', !autenticado);
+
+  const navLinks = $('userNavLinks');
+  const navMobile = $('userNavMobile');
+  const headerUserBox = $('headerUserBox');
+
+  if (navLinks) {
+    navLinks.classList.toggle('hidden', !autenticado);
+    if (autenticado) navLinks.classList.add('md:flex');
+  }
+  if (navMobile) {
+    navMobile.classList.toggle('hidden', !autenticado);
+  }
+  if (headerUserBox) {
+    headerUserBox.classList.toggle('hidden', !autenticado);
+    headerUserBox.classList.toggle('flex', autenticado);
+  }
+
+  if (autenticado) {
+    const iniciales = currentUser.nombre
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0] || '')
+      .join('')
+      .toUpperCase();
+
+    if ($('portalAvatar')) $('portalAvatar').textContent = iniciales || 'HP';
+    if ($('portalWelcomeName')) $('portalWelcomeName').textContent = `Hola, ${currentUser.nombre.split(' ')[0]}`;
+    if ($('portalWelcomeMeta')) {
+      $('portalWelcomeMeta').textContent = `${currentUser.rut} · ${currentUser.tipo_usuario || 'Usuario'} · ${currentUser.comuna || 'Providencia'} · ${currentUser.rubro || ''}`;
+    }
+    if ($('headerUserName')) $('headerUserName').textContent = currentUser.nombre.split(' ')[0];
+
+    renderCredencialUI();
+    renderCredencialGrandeUI();
+    cambiarSeccionPortal(seccionPortalActual);
+  }
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function cambiarSeccionPortal(sec) {
+  seccionPortalActual = sec;
+  ['reservar', 'historial', 'credencial'].forEach((s) => {
+    const cap = s.charAt(0).toUpperCase() + s.slice(1);
+    const viewEl = $('portalSec' + cap);
+    if (viewEl) viewEl.classList.toggle('hidden', s !== sec);
+
+    const btnEl = $('navBtn' + cap);
+    if (btnEl) {
+      btnEl.className =
+        s === sec
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-provi-500 text-navy-950 flex items-center gap-1.5'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-navy-100 hover:text-white flex items-center gap-1.5';
+    }
+  });
+
+  document.querySelectorAll('[data-mob-nav]').forEach((btn) => {
+    const on = btn.getAttribute('data-mob-nav') === sec;
+    btn.className = on
+      ? 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-provi-500 text-navy-950'
+      : 'shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-navy-100';
+  });
+
+  if (sec === 'historial') {
+    renderHistorialCompletoUI();
+  } else if (sec === 'credencial') {
+    renderCredencialGrandeUI();
+  }
+}
+
+/* ---- Inicio de Sesión por RUT ---- */
+async function iniciarSesionConRut(ev) {
+  if (ev) ev.preventDefault();
+  const inp = $('loginRut');
+  const val = inp ? inp.value.trim() : '';
+
+  if (!rutValid(val)) {
+    toast('RUT inválido', 'Verifica los números y el dígito verificador.', 'warn');
+    if ($('loginRutMsg')) {
+      $('loginRutMsg').textContent = 'RUT inválido: el dígito verificador no coincide.';
+      $('loginRutMsg').className = 'text-xs text-rose-600 mt-1.5';
+    }
+    return;
+  }
+
+  await cargarSesionPorRut(val, false);
+}
+
+async function loginDemoDirecto(rutDemo) {
+  if ($('loginRut')) $('loginRut').value = rutDemo;
+  await cargarSesionPorRut(rutDemo, false);
+}
+
+/* ---- Validación y Registro de Nueva Cuenta ---- */
 function readFormValues() {
   return {
     rut: $('fRut') ? $('fRut').value.trim() : '',
@@ -16,20 +142,6 @@ function readFormValues() {
     rubro: $('fRubro') ? $('fRubro').value : '',
     comuna: $('fComuna') ? $('fComuna').value : ''
   };
-}
-
-function populateFormFromUser(u) {
-  if (!u || !$('fRut')) return;
-  $('fRut').value = u.rut || '';
-  $('fNombre').value = u.nombre || '';
-  $('fCorreo').value = u.correo || '';
-  $('fTipo').value = u.tipo_usuario || u.tipo || '';
-  $('fRubro').value = u.rubro || '';
-  $('fComuna').value = u.comuna || '';
-  $('fRut').readOnly = true;
-  $('fRut').classList.add('bg-slate-50', 'text-slate-500');
-  if ($('btnRegTxt')) $('btnRegTxt').textContent = 'Identidad activa · Guardar cambios';
-  if ($('btnCambiarUsuario')) $('btnCambiarUsuario').classList.remove('hidden');
 }
 
 function validarFormIdentidad(mostrar = true) {
@@ -45,135 +157,191 @@ function validarFormIdentidad(mostrar = true) {
   };
 
   if (mostrar) {
-    const marca = (inp, msg, ok, vacio, txtOk, txtBad) => {
-      if (!inp || !msg) return;
-      inp.classList.remove('border-emerald-500', 'border-rose-400', 'border-slate-300');
-      inp.classList.add(vacio ? 'border-slate-300' : ok ? 'border-emerald-500' : 'border-rose-400');
-      msg.className = 'text-xs mt-1 ' + (vacio ? 'text-slate-400' : ok ? 'text-emerald-600' : 'text-rose-600');
-      msg.innerHTML = vacio ? msg.dataset.def || '&nbsp;' : ok ? txtOk : txtBad;
-    };
-
     const mR = $('fRutMsg');
-    if (mR) mR.dataset.def = mR.dataset.def || mR.innerHTML;
-    marca(
-      $('fRut'),
-      mR,
-      v.rut,
-      !f.rut,
-      'RUT válido · dígito verificador correcto (Módulo 11)',
-      rutClean(f.rut).length < 8 ? 'RUT incompleto' : 'RUT inválido: el dígito verificador no coincide'
-    );
+    if (mR) {
+      mR.className = 'text-[11px] mt-1 ' + (!f.rut ? 'text-slate-400' : v.rut ? 'text-emerald-600' : 'text-rose-600');
+      mR.textContent = !f.rut
+        ? 'Validación Módulo 11 en tiempo real.'
+        : v.rut
+          ? 'RUT válido ✓'
+          : 'RUT inválido: revisa el dígito verificador';
+    }
     if ($('fRutIcon')) {
       $('fRutIcon').innerHTML = !f.rut
         ? ''
-        : `<i data-lucide="${v.rut ? 'circle-check' : 'circle-x'}" class="w-5 h-5 ${
+        : `<i data-lucide="${v.rut ? 'circle-check' : 'circle-x'}" class="w-4 h-4 ${
             v.rut ? 'text-emerald-500' : 'text-rose-500'
           }"></i>`;
     }
-    marca($('fNombre'), $('fNombreMsg'), v.nombre, !f.nombre, 'Nombre completo ✓', 'Ingresa nombre y apellido');
-    marca($('fCorreo'), $('fCorreoMsg'), v.correo, !f.correo, 'Correo válido ✓', 'Formato de correo inválido');
   }
 
   const ok = Object.values(v).every(Boolean);
   if ($('btnReg')) $('btnReg').disabled = !ok;
   if ($('regHint')) {
-    $('regHint').textContent = currentUser
-      ? 'Identidad verificada en MongoDB. Puedes actualizar tu perfil o reservar.'
-      : ok
-        ? 'Todo listo para crear tu credencial con QR real.'
-        : 'Completa todos los campos estandarizados para continuar.';
+    $('regHint').textContent = ok ? 'Todo listo para crear tu cuenta.' : 'Completa todos los campos para continuar.';
   }
   if (window.lucide) window.lucide.createIcons();
   return ok;
 }
 
-function previewQrPlaceholder() {
-  return `<div class="w-full h-full grid place-items-center text-navy-900/30">
-    <i data-lucide="qr-code" class="w-12 h-12"></i>
-  </div>`;
+function autofillIdentidad() {
+  if ($('fRut')) $('fRut').value = '12.345.678-5';
+  if ($('fNombre')) $('fNombre').value = 'Camila Fuentes Rojas';
+  if ($('fCorreo')) $('fCorreo').value = 'camila.fuentes@ejemplo.cl';
+  if ($('fTipo')) $('fTipo').value = 'Emprendedor';
+  if ($('fRubro')) $('fRubro').value = 'Tecnología y Software';
+  if ($('fComuna')) $('fComuna').value = 'Providencia';
+  validarFormIdentidad(true);
 }
 
-function renderCredencialUI() {
-  const container = $('credencial');
-  if (!container) return;
+async function registrarIdentidad(ev) {
+  if (ev) ev.preventDefault();
+  if (!validarFormIdentidad(true)) return;
 
-  const f = currentUser
-    ? {
-        rut: currentUser.rut,
-        nombre: currentUser.nombre,
-        correo: currentUser.correo,
-        tipo: currentUser.tipo_usuario || currentUser.tipo,
-        rubro: currentUser.rubro,
-        comuna: currentUser.comuna
+  const f = readFormValues();
+  try {
+    const data = await apiFetch('/api/usuarios', {
+      method: 'POST',
+      body: JSON.stringify({
+        rut: f.rut,
+        nombre: f.nombre,
+        correo: f.correo,
+        tipo_usuario: f.tipo,
+        comuna: f.comuna,
+        rubro: f.rubro
+      })
+    });
+
+    currentUser = data.usuario;
+    CatalogoState.user = currentUser;
+    setStoredRut(currentUser.rut);
+    seccionPortalActual = 'reservar';
+    actualizarVistaLineal();
+    await cargarDisponibilidadCatalogo();
+
+    toast(
+      data.esNuevo ? '¡Cuenta creada con éxito!' : '¡Bienvenido/a de vuelta!',
+      'Tu Credencial Digital QR ya está activa para reservar y hacer check-in.',
+      'ok'
+    );
+  } catch (err) {
+    toast('No se pudo crear la cuenta', err.message, 'bad');
+  }
+}
+
+async function cargarSesionPorRut(rutInput, silencioso = false) {
+  if (!rutInput || !rutValid(rutInput)) {
+    if (!silencioso) toast('RUT inválido', 'Verifica el número y dígito verificador.', 'warn');
+    return null;
+  }
+  try {
+    const rut = rutFormat(rutInput);
+    const data = await apiFetch(`/api/usuarios/${encodeURIComponent(rut)}`);
+    currentUser = data.usuario;
+    CatalogoState.user = currentUser;
+    setStoredRut(currentUser.rut);
+    actualizarVistaLineal();
+    await cargarDisponibilidadCatalogo();
+
+    if (!silencioso) {
+      toast('Sesión iniciada', `Hola, ${currentUser.nombre}.`, 'ok');
+    }
+    return currentUser;
+  } catch (err) {
+    if (!silencioso) {
+      toast('RUT no registrado aún', 'Completa tus datos una sola vez para crear tu cuenta.', 'info');
+      switchAuthMode('registro');
+      if ($('fRut')) {
+        $('fRut').value = rutFormat(rutInput);
+        validarFormIdentidad(true);
       }
-    : readFormValues();
+    }
+    return null;
+  }
+}
 
-  const ver = Boolean(currentUser);
-  const qrHtml = ver && currentUser.qr_svg ? currentUser.qr_svg : previewQrPlaceholder();
-  const tokenDisplay = ver && currentUser.qr_token ? currentUser.qr_token : 'Token opaco pendiente';
+function cerrarSesionPortal() {
+  currentUser = null;
+  CatalogoState.user = null;
+  CatalogoState.misReservas = [];
+  CatalogoState.miHistorial = [];
+  setStoredRut('');
+  if ($('regForm')) $('regForm').reset();
+  if ($('loginRut')) $('loginRut').value = '';
+  switchAuthMode('login');
+  actualizarVistaLineal();
+  toast('Sesión cerrada', 'Has salido de tu portal personal.', 'info');
+}
 
-  container.innerHTML = `
-  <div id="credCard" class="rounded-2xl overflow-hidden shadow-card bg-gradient-to-br from-navy-900 via-navy-800 to-provi-700 text-white">
+/* ---- Renderizado de Credencial Digital QR ---- */
+function buildCredencialCardHTML(grande = false) {
+  if (!currentUser) return '';
+  const f = currentUser;
+  return `
+  <div class="rounded-2xl overflow-hidden shadow-card bg-gradient-to-br from-navy-900 via-navy-800 to-provi-700 text-white">
     <div class="px-5 pt-5 flex items-start justify-between gap-3">
       <div>
-        <div class="text-[11px] uppercase tracking-[.14em] text-provi-300 font-semibold">Credencial Digital · ClaveÚnica Municipal</div>
+        <div class="text-[11px] uppercase tracking-[.14em] text-provi-300 font-semibold">Credencial Digital · Identidad Única</div>
         <div class="font-bold text-lg leading-tight">Hub Providencia</div>
       </div>
-      <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 border ${
-        ver
-          ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40'
-          : 'bg-white/10 text-navy-100 border-white/20'
-      }">
-        <i data-lucide="${ver ? 'badge-check' : 'circle-dashed'}" class="w-3.5 h-3.5"></i>
-        ${ver ? 'Usuario Verificado' : 'Pendiente de registro'}
+      <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 border bg-emerald-400/20 text-emerald-200 border-emerald-300/40">
+        <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Verificado
       </span>
     </div>
 
-    <div class="px-5 py-5 flex items-center gap-4">
-      <button type="button" ${ver ? 'onclick="abrirModalQr()"' : 'disabled'}
-        title="${ver ? 'Clic para ampliar QR para escaneo en Tótem iPad' : 'Registra tu identidad para generar el QR real'}"
-        class="w-28 h-28 shrink-0 rounded-xl bg-white p-2 shadow-md transition ${
-          ver ? 'hover:scale-105 cursor-pointer ring-2 ring-provi-300/50' : 'opacity-40 cursor-default'
-        }">
-        ${qrHtml}
+    <div class="px-5 py-5 flex ${grande ? 'flex-col sm:flex-row' : ''} items-center gap-5">
+      <button type="button" onclick="abrirModalQr()"
+        title="Clic para ampliar QR"
+        class="${grande ? 'w-44 h-44' : 'w-24 h-24'} shrink-0 rounded-2xl bg-white p-2.5 shadow-md hover:scale-105 transition cursor-pointer ring-2 ring-provi-300/50">
+        ${f.qr_svg || ''}
       </button>
-      <div class="min-w-0 flex-1">
-        <div class="font-bold text-lg leading-tight break-words">${
-          esc(f.nombre) || '<span class="opacity-40">Nombre completo</span>'
-        }</div>
-        <div class="tabular text-provi-300 font-semibold mt-0.5">${
-          esc(f.rut) || '<span class="opacity-40">RUT</span>'
-        }</div>
-        <div class="text-xs text-navy-100/80 mt-1.5 truncate">${
-          esc(f.correo) || '<span class="opacity-40">correo@…</span>'
-        }</div>
-        <div class="flex flex-wrap gap-1.5 mt-2">
-          ${
-            [f.tipo, f.rubro, f.comuna]
-              .filter(Boolean)
-              .map((t) => `<span class="text-[11px] bg-white/10 border border-white/15 rounded-full px-2 py-0.5">${esc(t)}</span>`)
-              .join('') || '<span class="text-[11px] opacity-40">Tipo · Rubro · Comuna</span>'
-          }
+      <div class="min-w-0 flex-1 ${grande ? 'text-center sm:text-left' : ''}">
+        <div class="font-bold ${grande ? 'text-xl' : 'text-base'} leading-tight break-words">${esc(f.nombre)}</div>
+        <div class="tabular text-provi-300 font-semibold mt-0.5">${esc(f.rut)}</div>
+        <div class="text-xs text-navy-100/80 mt-1 truncate">${esc(f.correo)}</div>
+        <div class="flex flex-wrap ${grande ? 'justify-center sm:justify-start' : ''} gap-1.5 mt-2.5">
+          ${[f.tipo_usuario, f.rubro, f.comuna]
+            .filter(Boolean)
+            .map((t) => `<span class="text-[11px] bg-white/10 border border-white/15 rounded-full px-2.5 py-0.5">${esc(t)}</span>`)
+            .join('')}
         </div>
-      </div>
-    </div>
-
-    <div class="px-5 py-2.5 bg-black/25 text-[11px] text-navy-100/85 flex flex-wrap items-center justify-between gap-2">
-      <span class="flex items-center gap-1.5">
-        <i data-lucide="shield-lock" class="w-3.5 h-3.5 text-provi-300"></i>
-        QR con token opaco (protege tu RUT)
-      </span>
-      <div class="flex items-center gap-2">
-        <span class="font-mono text-[10.5px] bg-white/10 px-2 py-0.5 rounded">${esc(tokenDisplay)}</span>
         ${
-          ver
-            ? `<button type="button" onclick="abrirModalQr()" class="text-provi-300 hover:text-white font-semibold underline">Ampliar QR</button>`
+          grande
+            ? `<div class="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
+                <button type="button" onclick="abrirModalQr()" class="rounded-xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-bold text-xs px-4 py-2.5 flex items-center gap-1.5 transition">
+                  <i data-lucide="maximize-2" class="w-4 h-4"></i> Ampliar para Tótem iPad
+                </button>
+                <a href="${f.qr_data_url}" download="credencial-qr-${rutClean(f.rut)}.png"
+                  class="rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2.5 flex items-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-4 h-4"></i> Descargar QR PNG
+                </a>
+              </div>`
             : ''
         }
       </div>
     </div>
-  </div>`;
 
+    <div class="px-5 py-2.5 bg-black/25 text-[11px] text-navy-100/85 flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-provi-300"></i>
+        Token opaco (no expone tu RUT)
+      </span>
+      <span class="font-mono text-[10.5px] bg-white/10 px-2 py-0.5 rounded">${esc(f.qr_token)}</span>
+    </div>
+  </div>`;
+}
+
+function renderCredencialUI() {
+  const el = $('credencial');
+  if (!el) return;
+  el.innerHTML = buildCredencialCardHTML(false);
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function renderCredencialGrandeUI() {
+  const el = $('credencialGrande');
+  if (!el) return;
+  el.innerHTML = buildCredencialCardHTML(true);
   if (window.lucide) window.lucide.createIcons();
 }
 
@@ -199,10 +367,10 @@ function abrirModalQr() {
         ${currentUser.qr_svg}
       </div>
       <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs">
-        <div class="text-slate-400 font-medium">Token opaco codificado en el QR:</div>
+        <div class="text-slate-400 font-medium">Token opaco codificado:</div>
         <div class="font-mono font-semibold text-navy-900 mt-0.5 select-all">${esc(currentUser.qr_token)}</div>
       </div>
-      <p class="text-xs text-slate-500 mt-3">Acerca este código QR a la cámara del iPad en <strong>/totem</strong> para confirmar tu asistencia.</p>
+      <p class="text-xs text-slate-500 mt-3">Presenta este QR frente a la cámara del iPad en recepción.</p>
       <div class="mt-4 flex gap-2">
         <a href="${currentUser.qr_data_url}" download="credencial-qr-${rutClean(currentUser.rut)}.png"
           class="flex-1 rounded-xl bg-provi-600 hover:bg-provi-700 text-white font-semibold py-2.5 text-xs flex items-center justify-center gap-1.5 transition">
@@ -217,197 +385,66 @@ function abrirModalQr() {
 }
 
 function cerrarModalQr() {
-  const modal = $('qrModal');
-  if (modal) modal.classList.add('hidden');
+  $('qrModal')?.classList.add('hidden');
 }
 
-function autofillIdentidad() {
-  if (!currentUser && $('fRut')) {
-    $('fRut').value = '12.345.678-5';
-  }
-  if ($('fNombre')) $('fNombre').value = 'Camila Fuentes Rojas';
-  if ($('fCorreo')) $('fCorreo').value = 'camila.fuentes@ejemplo.cl';
-  if ($('fTipo')) $('fTipo').value = 'Emprendedor';
-  if ($('fRubro')) $('fRubro').value = 'Tecnología y Software';
-  if ($('fComuna')) $('fComuna').value = 'Providencia';
-  onIdentidadFormInput();
-}
-
-function limpiarSesionUsuario() {
-  currentUser = null;
-  CatalogoState.user = null;
-  setStoredRut('');
-  if ($('regForm')) $('regForm').reset();
-  if ($('fRut')) {
-    $('fRut').readOnly = false;
-    $('fRut').classList.remove('bg-slate-50', 'text-slate-500');
-  }
-  if ($('btnRegTxt')) $('btnRegTxt').textContent = 'Crear mi Identidad Única';
-  if ($('btnCambiarUsuario')) $('btnCambiarUsuario').classList.add('hidden');
-  validarFormIdentidad(false);
-  renderCredencialUI();
-  renderAppHeader({ activePage: window.CURRENT_PAGE || 'identidad', pendingCount: CatalogoState.pendientesGlobalCount, userSession: null });
-  cargarDisponibilidadCatalogo();
-  toast('Sesión cerrada', 'Puedes registrar un nuevo usuario o ingresar con otro RUT.', 'info');
-}
-
-async function cargarSesionPorRut(rutInput, silencioso = false) {
-  if (!rutInput || !rutValid(rutInput)) {
-    if (!silencioso) toast('RUT inválido', 'Verifica el número y dígito verificador.', 'warn');
-    return null;
-  }
-  try {
-    const rut = rutFormat(rutInput);
-    const data = await apiFetch(`/api/usuarios/${encodeURIComponent(rut)}`);
-    currentUser = data.usuario;
-    CatalogoState.user = currentUser;
-    setStoredRut(currentUser.rut);
-    populateFormFromUser(currentUser);
-    validarFormIdentidad(true);
-    renderCredencialUI();
-    renderAppHeader({
-      activePage: window.CURRENT_PAGE || 'identidad',
-      pendingCount: CatalogoState.pendientesGlobalCount,
-      userSession: currentUser
-    });
-    await cargarDisponibilidadCatalogo();
-    if (!silencioso) {
-      toast('Identidad cargada', `Bienvenido/a de vuelta, ${currentUser.nombre}.`, 'ok');
-    }
-    return currentUser;
-  } catch (err) {
-    if (!silencioso) {
-      toast('RUT no registrado aún', 'Completa el formulario para crear tu Identidad Única.', 'info');
-      if ($('fRut') && !currentUser) {
-        $('fRut').value = rutFormat(rutInput);
-        onIdentidadFormInput();
+async function initPortalUsuario() {
+  const loginRut = $('loginRut');
+  if (loginRut) {
+    loginRut.addEventListener('input', (e) => {
+      e.target.value = rutFormat(e.target.value);
+      const ok = rutValid(e.target.value);
+      if ($('loginRutIcon')) {
+        $('loginRutIcon').innerHTML = !e.target.value
+          ? ''
+          : `<i data-lucide="${ok ? 'circle-check' : 'circle-x'}" class="w-5 h-5 ${
+              ok ? 'text-emerald-500' : 'text-rose-400'
+            }"></i>`;
       }
-    }
-    return null;
-  }
-}
-
-async function buscarRutExistentePrompt() {
-  const inputEl = $('loginRutInput');
-  const val = inputEl ? inputEl.value.trim() : '';
-  if (!rutValid(val)) {
-    toast('RUT inválido', 'Ingresa un RUT chileno válido (ej. 15.234.876-K).', 'warn');
-    return;
-  }
-  await cargarSesionPorRut(val, false);
-}
-
-function onIdentidadFormInput(e) {
-  if (e && e.target && e.target.id === 'fRut' && !currentUser) {
-    $('fRut').value = rutFormat($('fRut').value);
-  }
-  validarFormIdentidad(true);
-  if (!currentUser) {
-    renderCredencialUI();
-  }
-}
-
-async function registrarIdentidad(ev) {
-  if (ev) ev.preventDefault();
-  if (!validarFormIdentidad(true)) return;
-
-  const f = readFormValues();
-  try {
-    const data = await apiFetch('/api/usuarios', {
-      method: 'POST',
-      body: JSON.stringify({
-        rut: f.rut,
-        nombre: f.nombre,
-        correo: f.correo,
-        tipo_usuario: f.tipo,
-        comuna: f.comuna,
-        rubro: f.rubro
-      })
+      if ($('loginRutMsg')) {
+        $('loginRutMsg').className = 'text-xs mt-1.5 ' + (!e.target.value ? 'text-slate-400' : ok ? 'text-emerald-600' : 'text-slate-400');
+        $('loginRutMsg').textContent = !e.target.value
+          ? 'Ingresa tu RUT con dígito verificador.'
+          : ok
+            ? 'RUT válido · presiona Ingresar'
+            : 'Continúa digitando tu RUT…';
+      }
+      if (window.lucide) window.lucide.createIcons();
     });
-
-    currentUser = data.usuario;
-    CatalogoState.user = currentUser;
-    setStoredRut(currentUser.rut);
-    populateFormFromUser(currentUser);
-    validarFormIdentidad(true);
-    renderCredencialUI();
-    renderAppHeader({
-      activePage: window.CURRENT_PAGE || 'identidad',
-      pendingCount: CatalogoState.pendientesGlobalCount,
-      userSession: currentUser
-    });
-    await cargarDisponibilidadCatalogo();
-
-    const c = $('credCard');
-    if (c) c.classList.add('flash');
-
-    if (data.esNuevo) {
-      toast('Identidad Única creada en MongoDB', 'Credencial con QR opaco generada. Ya puedes reservar espacios.', 'ok');
-    } else {
-      toast('Perfil actualizado', 'Tus datos estandarizados se guardaron en MongoDB.', 'ok');
-    }
-  } catch (err) {
-    toast('Error en el registro', err.message, 'bad');
   }
-}
-
-async function initPortalUsuario(pageId = 'identidad') {
-  window.CURRENT_PAGE = pageId;
 
   const regForm = $('regForm');
   if (regForm) {
-    regForm.addEventListener('input', onIdentidadFormInput);
-    regForm.addEventListener('change', onIdentidadFormInput);
-  }
-
-  const loginRutInput = $('loginRutInput');
-  if (loginRutInput) {
-    loginRutInput.addEventListener('input', (e) => {
-      e.target.value = rutFormat(e.target.value);
+    regForm.addEventListener('input', (e) => {
+      if (e.target && e.target.id === 'fRut') {
+        e.target.value = rutFormat(e.target.value);
+      }
+      validarFormIdentidad(true);
     });
+    regForm.addEventListener('change', () => validarFormIdentidad(true));
   }
 
-  // Restaurar sesión guardada si existe
   const storedRut = getStoredRut();
   if (storedRut && rutValid(storedRut)) {
     await cargarSesionPorRut(storedRut, true);
   } else {
-    validarFormIdentidad(false);
-    renderCredencialUI();
-    await cargarDisponibilidadCatalogo();
+    actualizarVistaLineal();
   }
 
-  renderAppHeader({
-    activePage: pageId,
-    pendingCount: CatalogoState.pendientesGlobalCount,
-    userSession: currentUser
-  });
-
   window.onDemoReset = () => {
-    limpiarSesionUsuario();
+    cerrarSesionPortal();
   };
 
   initRealtimeSocket({
     onStateChange: async () => {
       if (currentUser) {
-        await cargarSesionPorRut(currentUser.rut, true);
-      } else {
         await cargarDisponibilidadCatalogo();
       }
-      renderAppHeader({
-        activePage: pageId,
-        pendingCount: CatalogoState.pendientesGlobalCount,
-        userSession: currentUser
-      });
     },
     onReservaExpirada: (payload) => {
       const r = payload?.reserva;
-      if (r) {
-        toast(
-          'Bloque liberado por Inasistencia (No-Show)',
-          `${r.espacio_nombre} (${r.slot === 'DIA' ? 'Pase diario' : r.bloque?.inicio}) volvió al catálogo en vivo.`,
-          'bad'
-        );
+      if (r && currentUser && r.usuario_rut === currentUser.rut) {
+        toast('Tu reserva expiró por No-Show (>15 min)', `${r.espacio_nombre} fue liberado automáticamente.`, 'bad');
       }
     },
     onCheckinConfirmado: (payload) => {
@@ -417,7 +454,7 @@ async function initPortalUsuario(pageId = 'identidad') {
       }
     },
     onDemoReset: () => {
-      limpiarSesionUsuario();
+      cerrarSesionPortal();
     }
   });
 }

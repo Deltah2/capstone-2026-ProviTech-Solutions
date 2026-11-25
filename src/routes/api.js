@@ -296,15 +296,16 @@ function createApiRouter(io) {
       }
 
       let misReservas = [];
+      let miHistorial = [];
       if (rutUsuario) {
-        misReservas = await db
+        miHistorial = await db
           .collection('reservas_trazabilidad')
           .find({
-            usuario_rut: rutUsuario,
-            estado: { $in: ESTADOS_ACTIVOS }
+            usuario_rut: rutUsuario
           })
           .sort({ _id: -1 })
           .toArray();
+        misReservas = miHistorial.filter((r) => ESTADOS_ACTIVOS.includes(r.estado));
       }
 
       res.json({
@@ -314,7 +315,8 @@ function createApiRouter(io) {
         demoMode: getDemoMode(),
         serverTime: Date.now(),
         disponibilidad,
-        misReservas
+        misReservas,
+        miHistorial
       });
     } catch (err) {
       console.error('[API /disponibilidad GET]', err);
@@ -359,7 +361,7 @@ function createApiRouter(io) {
   router.post('/reservas', async (req, res) => {
     try {
       const db = getDB();
-      const { rut, espacio_id, slot, fecha, cupo } = req.body || {};
+      const { rut, espacio_id, slot, fecha, cupo, checkin_inmediato } = req.body || {};
 
       if (!rut || !rutValid(rut)) {
         return res.status(400).json({
@@ -437,12 +439,34 @@ function createApiRouter(io) {
       const nuevoId = 'res_' + String(maxNum + 1).padStart(4, '0');
 
       const ahoraIso = new Date().toISOString();
-      const estadoInicial = checkReglas.esHoy ? 'pendiente_checkin' : 'agendada';
-      const deadline_ts = calcularDeadlineCheckin({
-        fecha: fechaObjetivo,
-        bloqueInicio: checkReglas.bloque.inicio,
-        demoMode: getDemoMode()
-      });
+      const confirmarYa = Boolean(checkin_inmediato && checkReglas.esHoy);
+      const estadoInicial = confirmarYa
+        ? 'en_uso'
+        : checkReglas.esHoy
+          ? 'pendiente_checkin'
+          : 'agendada';
+      const deadline_ts = confirmarYa
+        ? null
+        : calcularDeadlineCheckin({
+            fecha: fechaObjetivo,
+            bloqueInicio: checkReglas.bloque.inicio,
+            demoMode: getDemoMode()
+          });
+
+      const eventosIniciales = [
+        {
+          tipo: 'reserva_creada',
+          ts: ahoraIso,
+          modo_tolerancia: getDemoMode() ? 'demo_inmediata_15m' : 'horario_bloque_15m'
+        }
+      ];
+      if (confirmarYa) {
+        eventosIniciales.push({
+          tipo: 'check_in_confirmado',
+          ts: ahoraIso,
+          metodo: 'totem_presencial'
+        });
+      }
 
       const nuevaReserva = {
         _id: nuevoId,
@@ -458,16 +482,10 @@ function createApiRouter(io) {
         deadline_ts,
         check_in: {
           tolerancia_min: 15,
-          confirmado_en: null,
-          metodo: null
+          confirmado_en: confirmarYa ? ahoraIso : null,
+          metodo: confirmarYa ? 'totem_presencial' : null
         },
-        eventos: [
-          {
-            tipo: 'reserva_creada',
-            ts: ahoraIso,
-            modo_tolerancia: getDemoMode() ? 'demo_inmediata_15m' : 'horario_bloque_15m'
-          }
-        ]
+        eventos: eventosIniciales
       };
 
       if (checkReglas.presencial_requerido_min) {
