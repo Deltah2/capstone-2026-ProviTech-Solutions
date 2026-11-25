@@ -52,6 +52,10 @@ app.get('/admin', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
 });
 
+app.get('/poster', (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, 'poster.html'));
+});
+
 // Socket.IO: sincronización de reloj del servidor y eventos en tiempo real
 io.on('connection', (socket) => {
   socket.emit('server_sync', {

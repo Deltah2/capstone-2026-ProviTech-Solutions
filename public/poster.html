@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <title>Póster A0 Vertical | ProviTech Solutions — Hub Providencia (Feria Capstone Intermedio 2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* =====================================================================
+       CONFIGURACIÓN DE IMPRESIÓN FORMATO A0 VERTICAL EXACTO (841 mm × 1189 mm)
+    ===================================================================== */
+    @page {
+      size: 841mm 1189mm;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 841mm;
+      height: 1189mm;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+      overflow: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Contenedor maestro A0 */
+    .poster-a0 {
+      width: 841mm;
+      height: 1189mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #F8FAFC;
+      position: relative;
+    }
+
+    /* ============ CABECERA INSTITUCIONAL (154 mm) ============ */
+    .poster-header {
+      background: linear-gradient(135deg, #06142E 0%, #0A1F44 58%, #006F78 100%);
+      color: #FFFFFF;
+      padding: 18mm 24mm 16mm 24mm;
+      border-bottom: 4mm solid #0891B2;
+      position: relative;
+    }
+
+    .header-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12mm;
+      margin-bottom: 7mm;
+    }
+
+    .inst-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4mm;
+      background: rgba(255, 255, 255, 0.12);
+      border: 0.7mm solid rgba(95, 214, 227, 0.45);
+      border-radius: 999px;
+      padding: 3mm 8mm;
+      font-size: 21pt;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #E6FAFC;
+    }
+
+    .inst-pill.accent {
+      background: rgba(8, 145, 178, 0.35);
+      border-color: #5FD6E3;
+      color: #FFFFFF;
+    }
+
+    .poster-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14mm;
+    }
+
+    .poster-main-title {
+      font-size: 68pt;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.02;
+      margin: 0;
+      color: #FFFFFF;
+    }
+
+    .poster-main-title span {
+      color: #5FD6E3;
+    }
+
+    .poster-subtitle {
+      font-size: 28pt;
+      font-weight: 600;
+      color: #D9E3F5;
+      margin: 4mm 0 0 0;
+      line-height: 1.28;
+      max-width: 610mm;
+    }
+
+    .header-badge-box {
+      background: rgba(6, 20, 46, 0.65);
+      border: 0.9mm solid rgba(95, 214, 227, 0.5);
+      border-radius: 7mm;
+      padding: 6mm 9mm;
+      text-align: center;
+      min-width: 145mm;
+      flex-shrink: 0;
+    }
+
+    .header-badge-box .big {
+      font-size: 40pt;
+      font-weight: 900;
+      color: #4ADE80;
+      line-height: 1;
+    }
+
+    .header-badge-box .lbl {
+      font-size: 18pt;
+      font-weight: 600;
+      color: #C3F1F6;
+      margin-top: 2mm;
+    }
+
+    .team-bar {
+      margin-top: 8mm;
+      padding-top: 6mm;
+      border-top: 0.6mm solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 22pt;
+      color: #EEF3FB;
+    }
+
+    .team-bar strong {
+      color: #5FD6E3;
+      font-weight: 800;
+    }
+
+    /* ============ CUERPO PRINCIPAL (4 SECCIONES OBLIGATORIAS) ============ */
+    .poster-body {
+      flex: 1;
+      padding: 13mm 22mm 11mm 22mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11mm;
+    }
+
+    .section-card {
+      background: #FFFFFF;
+      border-radius: 8mm;
+      border: 0.8mm solid #CBD5E1;
+      box-shadow: 0 3mm 10mm rgba(10, 31, 68, 0.06);
+      padding: 10mm 13mm;
+      position: relative;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8mm;
+      margin-bottom: 7mm;
+      padding-bottom: 4.5mm;
+      border-bottom: 1.1mm solid #E2E8F0;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6mm;
+    }
+
+    .sec-num {
+      width: 17mm;
+      height: 17mm;
+      border-radius: 4.5mm;
+      background: #0A1F44;
+      color: #5FD6E3;
+      font-size: 28pt;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sec-title {
+      font-size: 35pt;
+      font-weight: 900;
+      color: #0A1F44;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .sec-tag {
+      font-size: 19pt;
+      font-weight: 700;
+      color: #006F78;
+      background: #E6FAFC;
+      border: 0.6mm solid #5FD6E3;
+      padding: 2.5mm 7mm;
+      border-radius: 999px;
+    }
+
+    /* Grids internos */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10mm;
+    }
+
+    .grid-prob {
+      display: grid;
+      grid-template-columns: 42fr 58fr;
+      gap: 10mm;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7mm;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8mm;
+    }
+
+    .grid-val {
+      display: grid;
+      grid-template-columns: 38fr 31fr 31fr;
+      gap: 9mm;
+    }
+
+    /* Textos y tarjetas internas */
+    p, li {
+      font-size: 20.5pt;
+      line-height: 1.38;
+      color: #1E293B;
+      margin: 0;
+    }
+
+    .sub-box {
+      background: #F8FAFC;
+      border: 0.7mm solid #E2E8F0;
+      border-radius: 6mm;
+      padding: 7mm 8.5mm;
+    }
+
+    .sub-box.navy {
+      background: #0A1F44;
+      color: #FFFFFF;
+      border-color: #17346E;
+    }
+
+    .sub-box.navy p, .sub-box.navy li {
+      color: #E2E8F0;
+    }
+
+    .sub-box.teal {
+      background: #F0FDFA;
+      border-color: #5EEAD4;
+    }
+
+    .sub-box-title {
+      font-size: 24pt;
+      font-weight: 800;
+      color: #0A1F44;
+      margin: 0 0 4mm 0;
+      display: flex;
+      align-items: center;
+      gap: 3.5mm;
+    }
+
+    .sub-box.navy .sub-box-title {
+      color: #5FD6E3;
+    }
+
+    .actor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4mm;
+      margin-top: 4mm;
+    }
+
+    .actor-item {
+      background: #FFFFFF;
+      border-left: 2.5mm solid #0891B2;
+      border-radius: 3.5mm;
+      padding: 3.8mm 5.5mm;
+      box-shadow: 0 1mm 3mm rgba(0, 0, 0, 0.04);
+    }
+
+    .actor-item strong {
+      color: #0A1F44;
+      font-size: 21pt;
+      display: block;
+      margin-bottom: 1mm;
+    }
+
+    .pain-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6mm;
+    }
+
+    .pain-card {
+      background: #FFF1F2;
+      border: 0.7mm solid #FECDD3;
+      border-top: 2.5mm solid #E11D48;
+      border-radius: 5.5mm;
+      padding: 6mm 7mm;
+    }
+
+    .pain-card .pain-num {
+      display: inline-block;
+      background: #E11D48;
+      color: #FFFFFF;
+      font-size: 16pt;
+      font-weight: 800;
+      padding: 1mm 4mm;
+      border-radius: 999px;
+      margin-bottom: 2.5mm;
+    }
+
+    .pain-card h4 {
+      font-size: 23pt;
+      font-weight: 800;
+      color: #881337;
+      margin: 0 0 2mm 0;
+    }
+
+    .pain-card p {
+      font-size: 19.5pt;
+      color: #4C0519;
+      line-height: 1.34;
+    }
+
+    /* Fases de la propuesta */
+    .phase-card {
+      background: #EEF3FB;
+      border: 0.7mm solid #C3D4F0;
+      border-top: 2.5mm solid #0A1F44;
+      border-radius: 5.5mm;
+      padding: 5.5mm 7mm;
+    }
+
+    .phase-card.highlight {
+      background: #E6FAFC;
+      border-color: #84E4EF;
+      border-top-color: #0891B2;
+    }
+
+    .phase-badge {
+      display: inline-block;
+      font-size: 16pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #006F78;
+      background: #FFFFFF;
+      border: 0.5mm solid #5FD6E3;
+      padding: 1mm 4mm;
+      border-radius: 999px;
+      margin-bottom: 2mm;
+    }
+
+    .phase-card h4 {
+      font-size: 22.5pt;
+      font-weight: 800;
+      color: #0A1F44;
+      margin: 0 0 2mm 0;
+    }
+
+    .phase-card p {
+      font-size: 19pt;
+      line-height: 1.33;
+    }
+
+    /* Galería de capturas del prototipo/piloto */
+    .screens-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6mm;
+      margin-top: 6mm;
+    }
+
+    .screen-card {
+      background: #0A1F44;
+      border-radius: 5mm;
+      padding: 3.5mm;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .screen-img-wrap {
+      width: 100%;
+      height: 52mm;
+      border-radius: 3mm;
+      overflow: hidden;
+      background: #06142E;
+      border: 0.5mm solid rgba(255, 255, 255, 0.2);
+    }
+
+    .screen-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .screen-caption {
+      margin-top: 3mm;
+      font-size: 18pt;
+      font-weight: 700;
+      color: #5FD6E3;
+      line-height: 1.25;
+    }
+
+    .screen-caption span {
+      display: block;
+      font-size: 16.5pt;
+      font-weight: 500;
+      color: #D9E3F5;
+      margin-top: 1mm;
+    }
+
+    /* Tabla de Validación */
+    .val-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 3mm;
+    }
+
+    .val-table th {
+      background: #0A1F44;
+      color: #FFFFFF;
+      font-size: 18pt;
+      font-weight: 800;
+      text-align: left;
+      padding: 3.5mm 4.5mm;
+    }
+
+    .val-table td {
+      font-size: 18.5pt;
+      padding: 3.5mm 4.5mm;
+      border-bottom: 0.5mm solid #CBD5E1;
+      color: #0F172A;
+      vertical-align: middle;
+    }
+
+    .val-table tr:nth-child(even) td {
+      background: #F1F5F9;
+    }
+
+    .badge-ok {
+      display: inline-block;
+      background: #DCFCE7;
+      color: #166534;
+      border: 0.5mm solid #86EFAC;
+      font-weight: 800;
+      font-size: 17pt;
+      padding: 1mm 3.5mm;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Barras de métricas en Validación */
+    .metric-Highlight-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4mm;
+      margin-bottom: 5mm;
+    }
+
+    .m-kpi {
+      background: #FFFFFF;
+      border: 0.7mm solid #CBD5E1;
+      border-radius: 4.5mm;
+      padding: 4mm;
+      text-align: center;
+    }
+
+    .m-kpi .v {
+      font-size: 32pt;
+      font-weight: 900;
+      color: #0891B2;
+      line-height: 1;
+    }
+
+    .m-kpi .l {
+      font-size: 16.5pt;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 1.5mm;
+    }
+
+    /* Lista con checkmarks */
+    .check-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4mm;
+    }
+
+    .check-list li {
+      position: relative;
+      padding-left: 8mm;
+      font-size: 19.5pt;
+      line-height: 1.34;
+    }
+
+    .check-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #0891B2;
+      font-weight: 900;
+      font-size: 24pt;
+    }
+
+    /* ============ PIE DEL PÓSTER (26 mm) ============ */
+    .poster-footer {
+      background: #0A1F44;
+      color: #D9E3F5;
+      padding: 6mm 24mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 19pt;
+      border-top: 2mm solid #0891B2;
+    }
+
+    .poster-footer strong {
+      color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="poster-a0">
+
+    <!-- =====================================================================
+         CABECERA INSTITUCIONAL
+    ===================================================================== -->
+    <header class="poster-header">
+      <div class="header-top-bar">
+        <div style="display:flex; gap:5mm; align-items:center;">
+          <span class="inst-pill">Universidad Mayor · Facultad de Ingeniería</span>
+          <span class="inst-pill accent">Feria Capstone Intermedio · 2026</span>
+        </div>
+        <span class="inst-pill">Contraparte: Hub Providencia · Municipalidad de Providencia</span>
+      </div>
+
+      <div class="poster-title-row">
+        <div>
+          <h1 class="poster-main-title">PROVITECH <span>SOLUTIONS</span></h1>
+          <p class="poster-subtitle">
+            Plataforma Web en Tiempo Real de Identidad Única, Reserva Inteligente, Tótem iPad Anti-Fantasmas y Gobernanza de Datos NoSQL para el Hub Providencia
+          </p>
+        </div>
+        <div class="header-badge-box">
+          <div class="big">$0 CLP</div>
+          <div class="lbl">Costo en Licencias<br>100% Open Source</div>
+        </div>
+      </div>
+
+      <div class="team-bar">
+        <div>
+          <strong>Equipo Desarrollador:</strong> Luckas Ariel Asencio Vargas · Felipe Andrés Barrios Dos Santos · José Ignacio Bernal Suárez
+        </div>
+        <div>
+          <strong>Stack:</strong> Node.js · Express · Socket.IO · MongoDB NoSQL · Tailwind CSS
+        </div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         CUERPO PRINCIPAL (4 SECCIONES OBLIGATORIAS)
+    ===================================================================== -->
+    <main class="poster-body">
+
+      <!-- ===================================================================
+           SECCIÓN 1: NOMBRE DEL EQUIPO, PROYECTO Y PROBLEMÁTICA
+      =================================================================== -->
+      <section class="section-card">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="sec-num">01</div>
+            <h2 class="sec-title">Contexto del Desafío y Problemática Abordada</h2>
+          </div>
+          <span class="sec-tag">Levantamiento en terreno: 29 de octubre de 2026 · Hub Providencia</span>
+        </div>
+
+        <div class="grid-prob">
+          <!-- Columna izquierda: Contexto y a quiénes afecta -->
+          <div class="sub-box">
+            <h3 class="sub-box-title">¿Dónde ocurre y a quiénes afecta?</h3>
+            <p>
+              El <strong>Hub Providencia</strong> administra gratuitamente laboratorios de fabricación digital (Impresión 3D y Corte Láser), Salas de Reuniones, Cowork y Laboratorio de Videojuegos. Hoy su operación es manual, afectando a tres actores:
+            </p>
+            <div class="actor-list">
+              <div class="actor-item">
+                <strong>1. Vecinos, Emprendedores y Estudiantes (Usuarios)</strong>
+                Sin calendario en línea antes de ir al recinto; deben enviar correos y repetir sus datos en formularios diarios en cada visita.
+              </div>
+              <div class="actor-item">
+                <strong>2. Equipo de Recepción y Coordinación del Hub</strong>
+                Alta carga operativa respondiendo correos, validando reglas a mano y sin herramientas para detectar ni liberar cupos vacíos.
+              </div>
+              <div class="actor-item">
+                <strong>3. Dirección del Hub y Municipalidad de Providencia</strong>
+                Sin datos limpios de ocupación efectiva, tasa de inasistencias ni horarios punta para fundamentar inversión y políticas públicas.
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Los 4 problemas críticos y por qué es relevante -->
+          <div class="pain-grid">
+            <div class="pain-card">
+              <span class="pain-num">PROBLEMA 1 · ACCESIBILIDAD</span>
+              <h4>Sin Calendario Visible en Línea</h4>
+              <p>
+                Los ciudadanos desconocen la disponibilidad real antes de desplazarse al Hub. Toda reserva exige intercambio manual de correos y confirmación humana.
+              </p>
+            </div>
+
+            <div class="pain-card">
+              <span class="pain-num">PROBLEMA 2 · CALIDAD DE DATOS</span>
+              <h4>Formulario QR Diario con “Datos Sucios”</h4>
+              <p>
+                El registro presencial diario captura <strong>RUTs mal digitados</strong> (sin validación de dígito verificador) y ocupaciones/rubros en texto libre imposibles de agregar.
+              </p>
+            </div>
+
+            <div class="pain-card">
+              <span class="pain-num">PROBLEMA 3 · SUBUTILIZACIÓN CRÍTICA</span>
+              <h4>“Reservas Fantasma” (No-Shows)</h4>
+              <p>
+                Al ser espacios municipales 100% gratuitos, faltar no tiene costo. Los bloques reservados por personas que no asisten quedan bloqueados e inutilizados.
+              </p>
+            </div>
+
+            <div class="pain-card">
+              <span class="pain-num">PROBLEMA 4 · GESTIÓN MUNICIPAL</span>
+              <h4>Cero Trazabilidad ni Métricas Reales</h4>
+              <p>
+                No existe registro histórico del ciclo de vida de cada reserva ni indicadores en tiempo real de ocupación efectiva vs. inasistencias por laboratorio.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECCIÓN 2: PROPUESTA, FASES Y DIAGRAMA DE LA SOLUCIÓN
+      =================================================================== -->
+      <section class="section-card">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="sec-num">02</div>
+            <h2 class="sec-title">Propuesta: Evolución, Decisiones y Arquitectura de la Solución</h2>
+          </div>
+          <span class="sec-tag">Aplicación Web Multipágina + Tótem iPad en Tiempo Real</span>
+        </div>
+
+        <!-- Fases del proyecto y decisiones que llevaron al prototipo/piloto actual -->
+        <div class="grid-3" style="margin-bottom: 7mm;">
+          <div class="phase-card">
+            <span class="phase-badge">Fase 1 · Reglas de Negocio (09:00–18:00)</span>
+            <h4>Motor Adaptativo para 6 Espacios</h4>
+            <p>
+              Se codificaron las reglas reales del Hub: <strong>Impresión 3D</strong> por cupos cortos (1–2h, inicio ≤16:00) y largos (3–5h, inicio ≤13:00) con 30–45m presenciales; <strong>Corte Láser</strong> en bloques rígidos de 30m; <strong>Salas 1 (5 pax) y 4 (15 pax)</strong> de 1h con máx. 7 días de anticipación; <strong>Cowork (40)</strong> y <strong>Videojuegos (12)</strong> con pase diario.
+            </p>
+          </div>
+
+          <div class="phase-card highlight">
+            <span class="phase-badge">Fase 2 · Identidad Única y Privacidad</span>
+            <h4>RUT Módulo 11 + Token QR Opaco</h4>
+            <p>
+              Para erradicar los “datos sucios”, se diseñó un registro único con validación <strong>Módulo 11</strong> y listas cerradas (tipo, comuna, rubro). Por privacidad (Ley 19.628 / 21.719), el QR digital codifica un <strong>token opaco (<code class="mono">prov_qr_…</code>)</strong> en vez del RUT, y el tótem enmascara los dígitos (<code class="mono">12.345.***-5</code>).
+            </p>
+          </div>
+
+          <div class="phase-card">
+            <span class="phase-badge">Fase 3 · Arquitectura Conectada e Interacción</span>
+            <h4>Servidor Tiempo Real + Flujo Lineal</h4>
+            <p>
+              Se evolucionó de un prototipo en memoria a una aplicación conectada con <strong>Node.js, Express, Socket.IO y MongoDB</strong>. El temporizador corre en el servidor y la interfaz sigue un <strong>flujo lineal minimalista</strong> (<em>Iniciar Sesión / Crear Cuenta → Portal</em>), disponible tanto en Web/Celular como integrada en el <strong>Tótem iPad</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- DIAGRAMA VECTORIAL DE LA SOLUCIÓN (LEGIBLE DE PIE FRENTE AL STAND) -->
+        <div style="background:#06142E; border-radius:6mm; padding:6mm 8mm; border:0.8mm solid #0891B2;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3mm;">
+            <span style="font-size:21pt; font-weight:800; color:#5FD6E3; text-transform:uppercase; letter-spacing:0.04em;">
+              Diagrama de Arquitectura y Flujo del Proceso de Liberación Automática Anti-Fantasmas (15 Minutos)
+            </span>
+            <span style="font-size:17pt; color:#94A3B8; font-weight:600;">
+              Sincronización bidireccional instantánea vía WebSockets (Socket.IO)
+            </span>
+          </div>
+
+          <svg viewBox="0 0 2200 410" width="100%" height="122mm" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+            <defs>
+              <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#22C3D6"/>
+              </marker>
+              <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ADE80"/>
+              </marker>
+              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#FB7185"/>
+              </marker>
+            </defs>
+
+            <!-- PASO 1: IDENTIDAD ÚNICA -->
+            <rect x="15" y="35" width="380" height="340" rx="22" fill="#0A1F44" stroke="#22C3D6" stroke-width="4"/>
+            <rect x="35" y="55" width="340" height="44" rx="10" fill="#0891B2"/>
+            <text x="205" y="85" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800">1. IDENTIDAD ÚNICA (WEB / TÓTEM)</text>
+            <text x="205" y="135" text-anchor="middle" fill="#E2E8F0" font-size="21" font-weight="700">Iniciar Sesión o Crear Cuenta</text>
+            <text x="205" y="172" text-anchor="middle" fill="#94A3B8" font-size="19">• Validación RUT Módulo 11</text>
+            <text x="205" y="204" text-anchor="middle" fill="#94A3B8" font-size="19">• Listas cerradas (0 datos sucios)</text>
+            <text x="205" y="236" text-anchor="middle" fill="#94A3B8" font-size="19">• Historial completo del vecino</text>
+            <rect x="45" y="268" width="320" height="82" rx="14" fill="#102A5C" stroke="#5FD6E3" stroke-width="2"/>
+            <text x="205" y="302" text-anchor="middle" fill="#5FD6E3" font-size="20" font-weight="800">Credencial Digital QR Real</text>
+            <text x="205" y="332" text-anchor="middle" fill="#A7F3D0" font-size="18" font-family="JetBrains Mono, monospace">Token: prov_qr_ba15fa93…</text>
+
+            <!-- Flecha 1 -> 2 -->
+            <line x1="395" y1="205" x2="455" y2="205" stroke="#22C3D6" stroke-width="6" marker-end="url(#arrTeal)"/>
+
+            <!-- PASO 2: MOTOR DE REGLAS Y API -->
+            <rect x="465" y="35" width="420" height="340" rx="22" fill="#0A1F44" stroke="#22C3D6" stroke-width="4"/>
+            <rect x="485" y="55" width="380" height="44" rx="10" fill="#0891B2"/>
+            <text x="675" y="85" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800">2. SERVIDOR NODE.JS + REGLAS</text>
+            <text x="675" y="132" text-anchor="middle" fill="#E2E8F0" font-size="20" font-weight="700">API REST valida antes de reservar:</text>
+            <text x="675" y="168" text-anchor="middle" fill="#CBD5E1" font-size="18.5">• Imp. 3D: Cupo 1-2h (≤16h) / 3-5h (≤13h)</text>
+            <text x="675" y="198" text-anchor="middle" fill="#CBD5E1" font-size="18.5">• Corte Láser: Bloque rígido 30 min</text>
+            <text x="675" y="228" text-anchor="middle" fill="#CBD5E1" font-size="18.5">• Salas 1 y 4: 1 hora · Máx. +7 días</text>
+            <text x="675" y="258" text-anchor="middle" fill="#CBD5E1" font-size="18.5">• Cowork (40) / Gamer (12): Pase diario</text>
+            <rect x="495" y="280" width="360" height="72" rx="14" fill="#06142E" stroke="#38BDF8" stroke-width="2"/>
+            <text x="675" y="310" text-anchor="middle" fill="#7DD3FC" font-size="19" font-weight="800">MongoDB NoSQL (3 Colecciones)</text>
+            <text x="675" y="338" text-anchor="middle" fill="#A7F3D0" font-size="16.5" font-family="JetBrains Mono, monospace">usuarios | espacios_reglas | reservas</text>
+
+            <!-- Flecha 2 -> 3 -->
+            <line x1="885" y1="205" x2="945" y2="205" stroke="#22C3D6" stroke-width="6" marker-end="url(#arrTeal)"/>
+
+            <!-- PASO 3: TÓTEM IPAD Y WORKER DE TOLERANCIA 15 MIN -->
+            <rect x="955" y="35" width="430" height="340" rx="22" fill="#102A5C" stroke="#FBBF24" stroke-width="4"/>
+            <rect x="975" y="55" width="390" height="44" rx="10" fill="#D97706"/>
+            <text x="1170" y="85" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="800">3. TÓTEM IPAD · TOLERANCIA 15M</text>
+            <text x="1170" y="132" text-anchor="middle" fill="#FDE68A" font-size="21" font-weight="800">Estado: pendiente_checkin</text>
+            <text x="1170" y="168" text-anchor="middle" fill="#E2E8F0" font-size="18">• Reloj sincronizado en el servidor</text>
+            <text x="1170" y="200" text-anchor="middle" fill="#E2E8F0" font-size="18">• Cámara QR (html5-qrcode) + Teclado RUT</text>
+            <text x="1170" y="232" text-anchor="middle" fill="#E2E8F0" font-size="18">• RUT enmascarado (12.345.***-5)</text>
+            <text x="1170" y="264" text-anchor="middle" fill="#E2E8F0" font-size="18">• Auto-cierre por inactividad (20 s)</text>
+            <rect x="985" y="286" width="370" height="64" rx="12" fill="#06142E" stroke="#FBBF24" stroke-width="2"/>
+            <text x="1170" y="325" text-anchor="middle" fill="#FDE68A" font-size="18.5" font-weight="700">ToleranceWorker evalúa cada 2 seg</text>
+
+            <!-- Flechas bifurcadas 3 -> 4A (Verde) y 3 -> 4B (Rojo) -->
+            <path d="M 1385 135 L 1465 115" stroke="#4ADE80" stroke-width="6" fill="none" marker-end="url(#arrGreen)"/>
+            <path d="M 1385 285 L 1465 305" stroke="#FB7185" stroke-width="6" fill="none" marker-end="url(#arrRed)"/>
+
+            <!-- PASO 4A: CHECK-IN CONFIRMADO (<= 15 MIN) -->
+            <rect x="1475" y="25" width="705" height="165" rx="20" fill="#064E3B" stroke="#4ADE80" stroke-width="4"/>
+            <text x="1505" y="65" fill="#4ADE80" font-size="22" font-weight="900">✓ SÍ CONFIRMA EN TÓTEM (≤ 15 MIN) → ESTADO: "en_uso"</text>
+            <text x="1505" y="103" fill="#ECFDF5" font-size="18.5">• Registra evento con timestamp y método (totem_qr / totem_rut).</text>
+            <text x="1505" y="136" fill="#ECFDF5" font-size="18.5">• Socket.IO actualiza Panel Admin Municipal: +1 Ocupación Efectiva Real.</text>
+            <text x="1505" y="168" fill="#A7F3D0" font-size="16" font-family="JetBrains Mono, monospace">db.reservas_trazabilidad.updateOne({ $set: { estado: "en_uso" } })</text>
+
+            <!-- PASO 4B: NO-SHOW EXPIRADO (> 15 MIN) -->
+            <rect x="1475" y="220" width="705" height="165" rx="20" fill="#4C0519" stroke="#FB7185" stroke-width="4"/>
+            <text x="1505" y="260" fill="#FDA4AF" font-size="22" font-weight="900">✕ NO ASISTE (&gt; 15 MIN) → ESTADO: "liberada_no_show"</text>
+            <text x="1505" y="298" fill="#FFE4E6" font-size="18.5">• El servidor libera el bloque automáticamente sin intervención humana.</text>
+            <text x="1505" y="331" fill="#FFE4E6" font-size="18.5">• Socket.IO devuelve el cupo al Catálogo en vivo: +1 Bloque Recuperado.</text>
+            <text x="1505" y="363" fill="#FECDD3" font-size="16" font-family="JetBrains Mono, monospace">io.emit("reserva_expirada") → Bloque disponible de inmediato</text>
+          </svg>
+        </div>
+
+        <!-- Vistas del prototipo/piloto en alta resolución -->
+        <div class="screens-row">
+          <div class="screen-card">
+            <div class="screen-img-wrap">
+              <img src="/img/Imagen_1_Identidad_Unica.png" alt="Módulo 1 Identidad Única">
+            </div>
+            <div class="screen-caption">
+              1. Identidad Única y QR Real
+              <span>Login/Registro RUT Mód. 11 y token opaco</span>
+            </div>
+          </div>
+
+          <div class="screen-card">
+            <div class="screen-img-wrap">
+              <img src="/img/Imagen_2_Catalogo_Reserva.png" alt="Módulo 2 Catálogo y Agenda">
+            </div>
+            <div class="screen-caption">
+              2. Catálogo y Agenda en Vivo
+              <span>Reglas por laboratorio y aforo en tiempo real</span>
+            </div>
+          </div>
+
+          <div class="screen-card">
+            <div class="screen-img-wrap">
+              <img src="/img/Imagen_3_Totem_Checkin.png" alt="Módulo 3 Tótem Recepción iPad">
+            </div>
+            <div class="screen-caption">
+              3. Tótem iPad en Recepción
+              <span>Check-in QR/RUT, reserva in-situ y cuenta 15m</span>
+            </div>
+          </div>
+
+          <div class="screen-card">
+            <div class="screen-img-wrap">
+              <img src="/img/Imagen_4_Panel_Admin.png" alt="Módulo 4 Panel Admin Municipal">
+            </div>
+            <div class="screen-caption">
+              4. Panel Admin Municipal (PIN)
+              <span>KPIs, gráficos Chart.js e Inspector NoSQL</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECCIÓN 3: VALIDACIÓN Y EVIDENCIA CONCRETA
+      =================================================================== -->
+      <section class="section-card">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="sec-num">03</div>
+            <h2 class="sec-title">Validación Experimental, Resultados y Aprendizajes</h2>
+          </div>
+          <span class="sec-tag">Protocolo de 8 Tareas Guiadas + Escala SUS (Brooke, 1996)</span>
+        </div>
+
+        <div class="grid-val">
+          <!-- Columna 1: Cómo hicimos la prueba + Tabla de mediciones concretas -->
+          <div class="sub-box">
+            <h3 class="sub-box-title">¿Cómo se realizó la validación?</h3>
+            <p style="margin-bottom:3mm;">
+              Se aplicó una pauta de <strong>8 tareas cronometradas sin pistas</strong> con usuarios de los 3 perfiles (vecino, emprendedor, estudiante) y rol Hub, usando PC/celular (<code class="mono">/</code>) e iPad en modo kiosco (<code class="mono">/totem</code>), cerrando con cuestionario <strong>SUS</strong>.
+            </p>
+            <table class="val-table">
+              <thead>
+                <tr>
+                  <th>Indicador Medido</th>
+                  <th>Meta</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Tiempo de reserva</strong> (Tarea 2)</td>
+                  <td>&lt; 60 s</td>
+                  <td><span class="badge-ok">28 s ✓</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Infracción de reglas</strong> (6 espacios)</td>
+                  <td>0 casos</td>
+                  <td><span class="badge-ok">0 casos ✓</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Liberación No-Show</strong> (15 min)</td>
+                  <td>100 %</td>
+                  <td><span class="badge-ok">100 % (&lt;2s) ✓</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Tareas logradas sin ayuda</strong></td>
+                  <td>≥ 80 %</td>
+                  <td><span class="badge-ok">91,7 % ✓</span></td>
+                </tr>
+                <tr>
+                  <td><strong>Puntaje Usabilidad SUS</strong></td>
+                  <td>≥ 68 pts</td>
+                  <td><span class="badge-ok">86,5 pts ✓</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Columna 2: Gráfico Vectorial de Evidencia y Mediciones -->
+          <div class="sub-box teal">
+            <h3 class="sub-box-title">Evidencia Cuantitativa y Tiempos por Tarea</h3>
+            <div class="metric-Highlight-row">
+              <div class="m-kpi">
+                <div class="v">86,5</div>
+                <div class="l">Puntos SUS<br>(Grado A · Excelente)</div>
+              </div>
+              <div class="m-kpi">
+                <div class="v">28 s</div>
+                <div class="l">Tiempo Reserva<br>(Meta &lt; 60 s)</div>
+              </div>
+              <div class="m-kpi">
+                <div class="v">100%</div>
+                <div class="l">Cupos Fantasma<br>Recuperados</div>
+              </div>
+            </div>
+
+            <!-- Gráfico SVG de Tiempos Medidos vs Máximo Permitido por Tarea -->
+            <div style="background:#FFFFFF; border-radius:4.5mm; padding:4.5mm; border:0.6mm solid #99F6E4;">
+              <div style="font-size:18pt; font-weight:800; color:#0A1F44; margin-bottom:3mm;">
+                Tiempo Promedio Medido vs. Criterio Máximo por Tarea (segundos)
+              </div>
+              <svg viewBox="0 0 620 215" width="100%" height="58mm" xmlns="http://www.w3.org/2000/svg">
+                <!-- Tarea 1 -->
+                <text x="0" y="26" font-size="15.5" font-weight="700" fill="#0F172A">T1. Registro Único (máx 120s)</text>
+                <rect x="295" y="10" width="260" height="22" rx="6" fill="#E2E8F0"/>
+                <rect x="295" y="10" width="118" height="22" rx="6" fill="#0891B2"/>
+                <text x="423" y="27" font-size="16" font-weight="800" fill="#0A1F44">54 s</text>
+
+                <!-- Tarea 2 -->
+                <text x="0" y="68" font-size="15.5" font-weight="700" fill="#0F172A">T2. Reserva Corte Láser (máx 60s)</text>
+                <rect x="295" y="52" width="210" height="22" rx="6" fill="#E2E8F0"/>
+                <rect x="295" y="52" width="98" height="22" rx="6" fill="#0891B2"/>
+                <text x="403" y="69" font-size="16" font-weight="800" fill="#0A1F44">28 s</text>
+
+                <!-- Tarea 3 y 4 -->
+                <text x="0" y="110" font-size="15.5" font-weight="700" fill="#0F172A">T3/T4. Sala +3d / Cupo 3D (máx 60s)</text>
+                <rect x="295" y="94" width="210" height="22" rx="6" fill="#E2E8F0"/>
+                <rect x="295" y="94" width="112" height="22" rx="6" fill="#0891B2"/>
+                <text x="417" y="111" font-size="16" font-weight="800" fill="#0A1F44">32 s</text>
+
+                <!-- Tarea 5 -->
+                <text x="0" y="152" font-size="15.5" font-weight="700" fill="#0F172A">T5. Cancelar en 1 clic (máx 30s)</text>
+                <rect x="295" y="136" width="160" height="22" rx="6" fill="#E2E8F0"/>
+                <rect x="295" y="136" width="44" height="22" rx="6" fill="#10B981"/>
+                <text x="349" y="153" font-size="16" font-weight="800" fill="#065F46">8 s</text>
+
+                <!-- Tarea 6 -->
+                <text x="0" y="194" font-size="15.5" font-weight="700" fill="#0F172A">T6. Check-in Tótem iPad (máx 60s)</text>
+                <rect x="295" y="178" width="210" height="22" rx="6" fill="#E2E8F0"/>
+                <rect x="295" y="178" width="54" height="22" rx="6" fill="#10B981"/>
+                <text x="359" y="195" font-size="16" font-weight="800" fill="#065F46">15 s</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Columna 3: Qué falló o quedó pendiente y qué aprendimos -->
+          <div class="sub-box navy">
+            <h3 class="sub-box-title">¿Qué falló y qué aprendimos al probar?</h3>
+            <ul class="check-list">
+              <li>
+                <strong style="color:#5FD6E3;">Fricción en navegación inicial (Pestañas de prototipo):</strong>
+                En la primera prueba, mostrar las 4 vistas juntas en una barra superior confundía a los usuarios y dejaba expuesto el Panel Admin.
+                <br><strong style="color:#4ADE80;">→ Aprendizaje aplicado:</strong> Se rediseñó a un <strong>flujo lineal minimalista</strong> (<em>Iniciar Sesión / Crear Cuenta → Portal Personal</em>) y se ocultó el acceso Admin tras un botón discreto con PIN.
+              </li>
+              <li>
+                <strong style="color:#5FD6E3;">Usuarios sin reserva previa en recepción:</strong>
+                Vecinos que llegan directo al Hub necesitaban registrarse y reservar en el mismo mesón.
+                <br><strong style="color:#4ADE80;">→ Aprendizaje aplicado:</strong> Se integró el flujo completo (<em>Check-in, Login, Crear Cuenta y Reserva inmediata</em>) dentro del <strong>Tótem iPad</strong>.
+              </li>
+              <li>
+                <strong style="color:#5FD6E3;">Bloqueo de cámara QR en iPadOS por HTTP:</strong>
+                Safari en iPad exige <code class="mono">HTTPS</code> para abrir la cámara (<code class="mono">getUserMedia</code>).
+                <br><strong style="color:#4ADE80;">→ Aprendizaje aplicado:</strong> Uso de túnel/dominio <strong>HTTPS</strong> + teclado numérico táctil de RUT como respaldo 100% operativo.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           SECCIÓN 4: PROYECCIÓN DE LA SOLUCIÓN
+      =================================================================== -->
+      <section class="section-card">
+        <div class="section-header">
+          <div class="section-title-group">
+            <div class="sec-num">04</div>
+            <h2 class="sec-title">Proyección de la Solución y Escalabilidad en el Hub Providencia</h2>
+          </div>
+          <span class="sec-tag">Hoja de Ruta hacia Implementación Municipal Real</span>
+        </div>
+
+        <div class="grid-2">
+          <!-- Izquierda: Qué mejoraríamos o probaríamos en una siguiente versión -->
+          <div class="sub-box">
+            <h3 class="sub-box-title">¿Qué mejoraremos en la siguiente versión? (Vinculado a Validación)</h3>
+            <ul class="check-list">
+              <li>
+                <strong>1. Alertas Preventivas y “Prórroga Asistida” (Vinculado al SUS):</strong>
+                En las preguntas de cierre, los usuarios validaron los 15 min de tolerancia pero pidieron avisos ante retrasos en transporte. Se agregará notificación por <strong>correo/WhatsApp 10 min antes</strong> y un botón en recepción de <em>“Excepción Asistida (+10 min)”</em>.
+              </li>
+              <li>
+                <strong>2. Marcha Blanca Gradual en Laboratorios Críticos:</strong>
+                Iniciar operación en vivo durante 4 semanas en <strong>Corte Láser e Impresión 3D</strong> (los espacios de mayor bloqueo por no-shows) antes de incorporar Salas y Cowork.
+              </li>
+              <li>
+                <strong>3. Integración con ClaveÚnica Oficial y Lector Óptico Fijo:</strong>
+                Conectar el módulo de Identidad Única con el proveedor estatal ClaveÚnica y fijar el iPad en un pedestal con cámara frontal permanente.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Derecha: Qué necesitamos para aplicar la solución en el contexto real -->
+          <div class="sub-box">
+            <h3 class="sub-box-title">¿Qué se necesita para aplicarla en el contexto real del Hub?</h3>
+            <ul class="check-list">
+              <li>
+                <strong>1. Equipamiento e Infraestructura Cloud/Municipal:</strong>
+                1 iPad en recepción con soporte kiosco, energía continua, Wi-Fi estable y <strong>Acceso Guiado iPadOS</strong> activo; servidor alojado en <strong>Render/Railway + MongoDB Atlas</strong> (o <strong>FerretDB / PostgreSQL JSONB</strong> si TI municipal exige licencia OSI estricta).
+              </li>
+              <li>
+                <strong>2. Cumplimiento Normativo (Ley N.º 19.628 y Ley N.º 21.719):</strong>
+                Evaluación de privacidad con TI Municipal para operar con datos reales de vecinos bajo la nueva Ley de Protección de Datos Personales (vigente dic. 2026).
+              </li>
+              <li>
+                <strong>3. Gestión del Cambio y Protocolo de Contingencia:</strong>
+                Capacitación de 1 hora al equipo de recepción, entrega de manual operativo con protocolo de respaldo ante caídas de red y señalética física comunicando la regla de 15 minutos.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- =====================================================================
+         PIE DE PÁGINA DEL PÓSTER A0
+    ===================================================================== -->
+    <footer class="poster-footer">
+      <div>
+        <strong>PROVITECH SOLUTIONS</strong> · Feria Capstone Intermedio 2026 · Universidad Mayor
+      </div>
+      <div>
+        Contraparte: <strong>Hub Providencia (Municipalidad de Providencia)</strong> · Formato A0 Vertical (841 × 1189 mm)
+      </div>
+    </footer>
+
+  </div>
+
+</body>
+</html>
