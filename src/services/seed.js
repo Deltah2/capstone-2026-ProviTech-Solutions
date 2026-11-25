@@ -25,7 +25,9 @@ const USUARIOS_SEMILLA = [
     correo: 'matias.soto.demo@ejemplo.cl',
     tipo_usuario: 'Emprendedor',
     rubro: 'Diseño y Fabricación Digital',
-    comuna: 'Providencia'
+    comuna: 'Providencia',
+    pin: '123456',
+    rol: 'usuario'
   },
   {
     num: 18765432,
@@ -33,7 +35,9 @@ const USUARIOS_SEMILLA = [
     correo: 'valentina.rojas.demo@ejemplo.cl',
     tipo_usuario: 'Estudiante',
     rubro: 'Educación',
-    comuna: 'Providencia'
+    comuna: 'Providencia',
+    pin: '123456',
+    rol: 'usuario'
   },
   {
     num: 9876543,
@@ -41,7 +45,9 @@ const USUARIOS_SEMILLA = [
     correo: 'ignacio.paredes.demo@ejemplo.cl',
     tipo_usuario: 'Vecino',
     rubro: 'Servicios Profesionales',
-    comuna: 'Providencia'
+    comuna: 'Providencia',
+    pin: '123456',
+    rol: 'usuario'
   },
   {
     num: 20111222,
@@ -49,7 +55,9 @@ const USUARIOS_SEMILLA = [
     correo: 'francisca.munoz.demo@ejemplo.cl',
     tipo_usuario: 'Emprendedor',
     rubro: 'Comercio y Retail',
-    comuna: 'Ñuñoa'
+    comuna: 'Ñuñoa',
+    pin: '123456',
+    rol: 'usuario'
   },
   {
     num: 16543987,
@@ -57,7 +65,9 @@ const USUARIOS_SEMILLA = [
     correo: 'diego.morales.demo@ejemplo.cl',
     tipo_usuario: 'Emprendedor',
     rubro: 'Tecnología y Software',
-    comuna: 'Providencia'
+    comuna: 'Providencia',
+    pin: '123456',
+    rol: 'usuario'
   },
   {
     num: 21345678,
@@ -65,7 +75,29 @@ const USUARIOS_SEMILLA = [
     correo: 'sofia.contreras.demo@ejemplo.cl',
     tipo_usuario: 'Estudiante',
     rubro: 'Videojuegos y Entretenimiento',
-    comuna: 'Santiago'
+    comuna: 'Santiago',
+    pin: '123456',
+    rol: 'usuario'
+  },
+  {
+    num: 12345678,
+    nombre: 'Camila Fuentes Rojas',
+    correo: 'camila.fuentes@ejemplo.cl',
+    tipo_usuario: 'Emprendedor',
+    rubro: 'Tecnología y Software',
+    comuna: 'Providencia',
+    pin: '123456',
+    rol: 'usuario'
+  },
+  {
+    num: 11111111,
+    nombre: 'Administrador Hub Providencia',
+    correo: 'admin@hubprovidencia.cl',
+    tipo_usuario: 'Vecino',
+    rubro: 'Servicios Profesionales',
+    comuna: 'Providencia',
+    pin: '202600',
+    rol: 'admin'
   }
 ];
 
@@ -84,17 +116,7 @@ async function seedDatabase({ forceReset = false } = {}) {
     );
   }
 
-  const totalReservasHoy = await db.collection('reservas_trazabilidad').countDocuments({ fecha: hoy });
-  if (!forceReset && totalReservasHoy > 0) {
-    return { reset: false, fecha: hoy };
-  }
-
-  if (forceReset) {
-    await db.collection('usuarios').deleteMany({});
-    await db.collection('reservas_trazabilidad').deleteMany({});
-  }
-
-  // 2. Sembrar usuarios ficticios de prueba
+  // 2. Sembrar usuarios ficticios de prueba (siempre asegurando que tengan su PIN de 6 dígitos y rol)
   const usuariosDocs = USUARIOS_SEMILLA.map((u) => {
     const rut = rutFrom(u.num);
     return {
@@ -105,6 +127,8 @@ async function seedDatabase({ forceReset = false } = {}) {
       tipo_usuario: u.tipo_usuario,
       rubro: u.rubro,
       comuna: u.comuna,
+      pin: u.pin || '123456',
+      rol: u.rol || 'usuario',
       verificado: true,
       qr_token: makeOpaqueToken(rut),
       es_semilla: true,
@@ -115,6 +139,15 @@ async function seedDatabase({ forceReset = false } = {}) {
 
   for (const uDoc of usuariosDocs) {
     await db.collection('usuarios').replaceOne({ _id: uDoc._id }, uDoc, { upsert: true });
+  }
+
+  const totalReservasHoy = await db.collection('reservas_trazabilidad').countDocuments({ fecha: hoy });
+  if (!forceReset && totalReservasHoy > 0) {
+    return { reset: false, fecha: hoy };
+  }
+
+  if (forceReset) {
+    await db.collection('reservas_trazabilidad').deleteMany({});
   }
 
   // 3. Sembrar reservas_trazabilidad del día actual

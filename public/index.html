@@ -3,232 +3,199 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hub Providencia | Portal de Espacios y Laboratorios</title>
+  <title>Hub Providencia | Espacios y Laboratorios</title>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0A1F44">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/shared.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F8FAFC]">
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F8FAFC] text-base">
 
   <!-- Banner de Desconexión Automática -->
-  <div id="offlineBanner" class="hidden bg-rose-600 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
-    <i data-lucide="wifi-off" class="w-4 h-4"></i>
-    <span>Conexión perdida con el servidor de Hub Providencia. Reconectando automáticamente…</span>
+  <div id="offlineBanner" class="hidden bg-rose-600 text-white text-sm font-bold py-2.5 px-4 text-center flex items-center justify-center gap-2">
+    <i data-lucide="wifi-off" class="w-5 h-5"></i>
+    <span>Reconectando con el servidor…</span>
   </div>
 
   <!-- ============ CABECERA MINIMALISTA ============ -->
   <header class="sticky top-0 z-40 bg-navy-900 text-white border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-3 min-w-0">
-        <div class="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow-sm">
-          <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+      <a href="/" class="flex items-center gap-3.5 min-w-0">
+        <div class="shrink-0 w-11 h-11 rounded-2xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow-sm">
+          <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
         </div>
-        <div class="min-w-0">
-          <div class="font-bold text-sm sm:text-base tracking-tight leading-tight truncate">
-            Hub Providencia <span class="text-provi-300 font-normal">| Espacios y Laboratorios</span>
-          </div>
+        <div class="font-extrabold text-lg sm:text-xl tracking-tight truncate">
+          Hub Providencia
         </div>
       </a>
 
-      <!-- Navegación interna del usuario autenticado (oculta antes de iniciar sesión) -->
-      <nav id="userNavLinks" class="hidden md:flex items-center gap-1 bg-white/5 p-1 rounded-xl border border-white/10">
+      <!-- Navegación interna: OCULTA completamente antes de iniciar sesión -->
+      <nav id="userNavLinks" class="hidden items-center gap-1.5 bg-white/10 p-1.5 rounded-2xl border border-white/10">
         <button type="button" onclick="cambiarSeccionPortal('reservar')" id="navBtnReservar"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition bg-provi-500 text-navy-950">
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition bg-provi-500 text-navy-950">
           Reservar Espacio
         </button>
         <button type="button" onclick="cambiarSeccionPortal('historial')" id="navBtnHistorial"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-navy-100 hover:text-white flex items-center gap-1.5">
-          <span>Mis Reservas e Historial</span>
-          <span id="badgeMisActivas" class="hidden tabular text-[10px] font-bold bg-amber-400 text-navy-950 rounded-full px-1.5">0</span>
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white flex items-center gap-2">
+          <span>Mis Reservas</span>
+          <span id="badgeMisActivas" class="hidden tabular text-xs font-extrabold bg-amber-400 text-navy-950 rounded-full px-2 py-0.5">0</span>
         </button>
         <button type="button" onclick="cambiarSeccionPortal('credencial')" id="navBtnCredencial"
-          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-navy-100 hover:text-white">
-          Mi Credencial QR
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white">
+          Mi QR
         </button>
       </nav>
 
-      <!-- Estado de sesión del usuario -->
-      <div class="flex items-center gap-2.5 shrink-0">
-        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-navy-100/80">
-          <span data-conn-dot class="inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-          <span>En línea</span>
-        </span>
-
-        <div id="headerUserBox" class="hidden items-center gap-2">
+      <!-- Estado de sesión del usuario (solo visible tras iniciar sesión) -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div id="headerUserBox" class="hidden items-center gap-2.5">
           <button type="button" onclick="cambiarSeccionPortal('credencial')"
-            class="inline-flex items-center gap-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 px-3 py-1.5 text-xs font-medium transition">
-            <i data-lucide="user-check" class="w-3.5 h-3.5 text-provi-300"></i>
-            <span id="headerUserName" class="font-semibold truncate max-w-[120px]"></span>
+            class="inline-flex items-center gap-2 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2 text-sm sm:text-base font-bold transition">
+            <i data-lucide="user-check" class="w-4 h-4 text-provi-300"></i>
+            <span id="headerUserName" class="truncate max-w-[140px]"></span>
           </button>
           <button type="button" onclick="cerrarSesionPortal()" title="Cerrar sesión"
-            class="inline-flex items-center gap-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 px-3 py-1.5 text-xs font-semibold transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Salir</span>
+            class="inline-flex items-center gap-1.5 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 px-4 py-2 text-sm sm:text-base font-bold transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Salir</span>
           </button>
         </div>
       </div>
-    </div>
-
-    <!-- Sub-barra móvil para usuario autenticado -->
-    <div id="userNavMobile" class="hidden md:hidden border-t border-white/10 px-4 py-2 flex gap-1.5 overflow-x-auto no-scrollbar bg-navy-950/50">
-      <button type="button" onclick="cambiarSeccionPortal('reservar')" data-mob-nav="reservar"
-        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-provi-500 text-navy-950">
-        Reservar Espacio
-      </button>
-      <button type="button" onclick="cambiarSeccionPortal('historial')" data-mob-nav="historial"
-        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-navy-100">
-        Mis Reservas e Historial
-      </button>
-      <button type="button" onclick="cambiarSeccionPortal('credencial')" data-mob-nav="credencial"
-        class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold text-navy-100">
-        Mi Credencial QR
-      </button>
     </div>
   </header>
 
-  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,380px)]" aria-live="polite"></div>
+  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,400px)]" aria-live="polite"></div>
 
   <!-- =====================================================================
-       PASO 1 (FLUJO LINEAL): PANTALLA DE ACCESO — IDENTIDAD ÚNICA
-       Dos botones principales: "Iniciar Sesión" | "Crear Cuenta"
+       PASO 1: LOGIN UNIFICADO (USUARIO O ADMIN) Y CREAR CUENTA
+       Con RUT + PIN de 6 números
   ===================================================================== -->
   <section id="authGateView" class="flex-1 flex flex-col justify-center items-center px-4 py-10">
     <div class="w-full max-w-md">
-      <!-- Encabezado de bienvenida -->
       <div class="text-center mb-6">
-        <div class="w-14 h-14 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center mx-auto shadow-md mb-3">
-          <i data-lucide="fingerprint" class="w-7 h-7"></i>
+        <div class="w-16 h-16 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center mx-auto shadow-md mb-3">
+          <i data-lucide="fingerprint" class="w-8 h-8"></i>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-navy-900 tracking-tight">Identidad Única</h1>
-        <p class="text-sm text-slate-500 mt-1">
-          Ingresa con tu RUT para reservar laboratorios, revisar tu historial y usar tu credencial QR en el Hub Providencia.
-        </p>
+        <h1 class="text-3xl font-extrabold text-navy-900 tracking-tight">Identidad Única</h1>
       </div>
 
-      <!-- Tarjeta Principal Minimalista -->
-      <div class="bg-white rounded-3xl shadow-card border border-slate-200/80 p-6 sm:p-7">
+      <div class="bg-white rounded-3xl shadow-card border border-slate-200/80 p-7">
 
         <!-- Dos Botones Principales: Iniciar Sesión | Crear Cuenta -->
         <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 mb-6">
           <button type="button" id="btnTabLogin" onclick="switchAuthMode('login')"
-            class="py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
+            class="py-3 px-4 rounded-xl text-base font-extrabold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm">
+            <i data-lucide="log-in" class="w-5 h-5"></i>
             <span>Iniciar Sesión</span>
           </button>
           <button type="button" id="btnTabRegistro" onclick="switchAuthMode('registro')"
-            class="py-2.5 px-4 rounded-xl text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            class="py-3 px-4 rounded-xl text-base font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
             <span>Crear Cuenta</span>
           </button>
         </div>
 
-        <!-- MODO A: INICIAR SESIÓN (POR RUT) -->
+        <!-- MODO A: INICIAR SESIÓN (RUT + PIN DE 6 NÚMEROS) -->
         <div id="authLoginPanel">
           <form onsubmit="iniciarSesionConRut(event)" class="space-y-4" novalidate>
             <div>
-              <label for="loginRut" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                Tu RUT
-              </label>
+              <label for="loginRut" class="block text-sm font-bold text-slate-700 mb-1.5">RUT</label>
               <div class="relative">
                 <input id="loginRut" type="text" inputmode="text" maxlength="12" autocomplete="off" placeholder="12.345.678-5"
-                  class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-lg font-bold tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+                  class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-xl font-extrabold tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
                 <span id="loginRutIcon" class="absolute right-3.5 top-1/2 -translate-y-1/2"></span>
               </div>
-              <p id="loginRutMsg" class="text-xs text-slate-400 mt-1.5">
-                Ingresa tu RUT con dígito verificador.
-              </p>
+            </div>
+
+            <div>
+              <label for="loginPin" class="block text-sm font-bold text-slate-700 mb-1.5">PIN (6 números)</label>
+              <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"
+                class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-2xl font-extrabold tracking-[0.35em] tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
             <button type="submit" id="btnSubmitLogin"
-              class="w-full rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-bold py-3.5 px-5 flex items-center justify-center gap-2 transition shadow-md">
-              <span>Ingresar a mi Portal</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              class="w-full rounded-2xl bg-navy-900 hover:bg-navy-800 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition shadow-md mt-2">
+              <span>Ingresar</span>
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
           </form>
 
-          <div class="mt-5 pt-4 border-t border-slate-100 text-center">
-            <p class="text-xs text-slate-500">
-              ¿Es tu primera vez en el Hub?
-              <button type="button" onclick="switchAuthMode('registro')" class="font-semibold text-provi-700 hover:underline ml-1">
-                Crear mi Identidad Única →
+          <!-- Accesos de prueba en 1 clic (Usuarios y Admin desde el mismo Login) -->
+          <div class="mt-6 pt-5 border-t border-slate-100">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">Cuentas de prueba rápida</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="loginDemoDirecto('15.234.876-2', '123456')"
+                class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
+                <div class="font-bold text-sm text-navy-900">Matías Soto</div>
+                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
               </button>
-            </p>
-          </div>
-
-          <!-- Acceso rápido discreto para cuentas de prueba del piloto -->
-          <details class="mt-4 text-xs text-slate-400">
-            <summary class="cursor-pointer hover:text-slate-600 text-center flex items-center justify-center gap-1">
-              <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
-              <span>Usar cuenta de prueba del piloto</span>
-            </summary>
-            <div class="mt-2.5 grid grid-cols-2 gap-1.5 text-left">
-              <button type="button" onclick="loginDemoDirecto('15.234.876-2')" class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/40 p-2 transition">
-                <div class="font-semibold text-slate-700 truncate">Matías Soto</div>
-                <div class="text-[11px] font-mono text-slate-400">15.234.876-2</div>
+              <button type="button" onclick="loginDemoDirecto('18.765.432-7', '123456')"
+                class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
+                <div class="font-bold text-sm text-navy-900">Valentina Rojas</div>
+                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
               </button>
-              <button type="button" onclick="loginDemoDirecto('18.765.432-7')" class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/40 p-2 transition">
-                <div class="font-semibold text-slate-700 truncate">Valentina Rojas</div>
-                <div class="text-[11px] font-mono text-slate-400">18.765.432-7</div>
+              <button type="button" onclick="loginDemoDirecto('12.345.678-5', '123456')"
+                class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
+                <div class="font-bold text-sm text-navy-900">Camila Fuentes</div>
+                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
               </button>
-              <button type="button" onclick="loginDemoDirecto('9.876.543-3')" class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/40 p-2 transition">
-                <div class="font-semibold text-slate-700 truncate">Ignacio Paredes</div>
-                <div class="text-[11px] font-mono text-slate-400">9.876.543-3</div>
-              </button>
-              <button type="button" onclick="loginDemoDirecto('20.111.222-2')" class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/40 p-2 transition">
-                <div class="font-semibold text-slate-700 truncate">Francisca Muñoz</div>
-                <div class="text-[11px] font-mono text-slate-400">20.111.222-2</div>
+              <button type="button" onclick="loginDemoDirecto('11.111.111-1', '202600')"
+                class="rounded-xl border border-navy-200 bg-navy-50/60 hover:border-navy-600 p-2.5 text-left transition">
+                <div class="font-bold text-sm text-navy-900 flex items-center gap-1">
+                  <i data-lucide="shield" class="w-3.5 h-3.5 text-provi-600"></i> Admin Hub
+                </div>
+                <div class="text-xs font-mono text-slate-500">PIN: 202600</div>
               </button>
             </div>
-          </details>
+          </div>
         </div>
 
-        <!-- MODO B: CREAR CUENTA (REGISTRO ÚNICO ESTANDARIZADO) -->
+        <!-- MODO B: CREAR CUENTA (CON PIN DE 6 NÚMEROS) -->
         <div id="authRegistroPanel" class="hidden">
-          <div class="flex items-center justify-between mb-3">
-            <span class="text-xs text-slate-500">Registro único sin datos sucios</span>
+          <div class="flex justify-end mb-3">
             <button type="button" onclick="autofillIdentidad()"
-              class="text-xs font-semibold text-provi-700 hover:underline flex items-center gap-1">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Autocompletar ejemplo
+              class="text-sm font-bold text-provi-700 hover:underline flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Autocompletar
             </button>
           </div>
 
           <form id="regForm" onsubmit="registrarIdentidad(event)" novalidate class="space-y-3.5">
-            <div>
-              <label for="fRut" class="block text-xs font-semibold text-slate-700 mb-1">RUT</label>
-              <div class="relative">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="fRut" class="block text-sm font-bold text-slate-700 mb-1">RUT</label>
                 <input id="fRut" inputmode="text" autocomplete="off" maxlength="12" placeholder="12.345.678-5"
-                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-10 tabular font-semibold focus:outline-none focus:ring-2 focus:ring-provi-400">
-                <span id="fRutIcon" class="absolute right-3 top-1/2 -translate-y-1/2"></span>
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-3 tabular font-extrabold text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
               </div>
-              <p id="fRutMsg" class="text-[11px] mt-1 text-slate-400">Validación Módulo 11 en tiempo real.</p>
+              <div>
+                <label for="fPin" class="block text-sm font-bold text-slate-700 mb-1">PIN (6 números)</label>
+                <input id="fPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="123456"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-3 tabular font-extrabold text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-provi-400">
+              </div>
             </div>
 
             <div>
-              <label for="fNombre" class="block text-xs font-semibold text-slate-700 mb-1">Nombre y apellidos</label>
-              <input id="fNombre" autocomplete="off" placeholder="Ej. Camila Fuentes Rojas"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-provi-400">
-              <p id="fNombreMsg" class="text-[11px] mt-0.5 text-slate-400 hidden"></p>
+              <label for="fNombre" class="block text-sm font-bold text-slate-700 mb-1">Nombre y apellidos</label>
+              <input id="fNombre" autocomplete="off" placeholder="Camila Fuentes Rojas"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base font-medium focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
             <div>
-              <label for="fCorreo" class="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico</label>
+              <label for="fCorreo" class="block text-sm font-bold text-slate-700 mb-1">Correo</label>
               <input id="fCorreo" type="email" autocomplete="off" placeholder="nombre@correo.cl"
-                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-provi-400">
-              <p id="fCorreoMsg" class="text-[11px] mt-0.5 text-slate-400 hidden"></p>
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base font-medium focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label for="fTipo" class="block text-xs font-semibold text-slate-700 mb-1">Tipo de usuario</label>
-                <select id="fTipo" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
+                <label for="fTipo" class="block text-sm font-bold text-slate-700 mb-1">Perfil</label>
+                <select id="fTipo" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-base font-medium bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
                   <option value="">Selecciona…</option>
                   <option>Vecino</option>
                   <option>Emprendedor</option>
@@ -236,8 +203,8 @@
                 </select>
               </div>
               <div>
-                <label for="fComuna" class="block text-xs font-semibold text-slate-700 mb-1">Comuna</label>
-                <select id="fComuna" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
+                <label for="fComuna" class="block text-sm font-bold text-slate-700 mb-1">Comuna</label>
+                <select id="fComuna" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-base font-medium bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
                   <option value="">Selecciona…</option>
                   <option>Providencia</option>
                   <option>Ñuñoa</option>
@@ -251,8 +218,8 @@
             </div>
 
             <div>
-              <label for="fRubro" class="block text-xs font-semibold text-slate-700 mb-1">Rubro / Ocupación</label>
-              <select id="fRubro" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
+              <label for="fRubro" class="block text-sm font-bold text-slate-700 mb-1">Rubro</label>
+              <select id="fRubro" class="w-full rounded-xl border border-slate-300 px-3 py-3 text-base font-medium bg-white focus:outline-none focus:ring-2 focus:ring-provi-400">
                 <option value="">Selecciona…</option>
                 <option>Tecnología y Software</option>
                 <option>Diseño y Fabricación Digital</option>
@@ -268,11 +235,10 @@
             </div>
 
             <button id="btnReg" type="submit"
-              class="w-full rounded-2xl bg-provi-600 hover:bg-provi-700 text-white font-bold py-3.5 px-5 flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md mt-2">
+              class="w-full rounded-2xl bg-provi-600 hover:bg-provi-700 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md mt-2">
               <i data-lucide="badge-check" class="w-5 h-5"></i>
-              <span id="btnRegTxt">Crear mi Cuenta e Ingresar</span>
+              <span id="btnRegTxt">Crear Cuenta</span>
             </button>
-            <p id="regHint" class="text-xs text-center text-slate-400"></p>
           </form>
         </div>
 
@@ -281,107 +247,51 @@
   </section>
 
   <!-- =====================================================================
-       PASO 2 (FLUJO LINEAL): PORTAL PERSONAL DEL USUARIO AUTENTICADO
-       Se muestra únicamente después de Iniciar Sesión o Crear Cuenta
+       PASO 2: PORTAL DEL USUARIO (SOLO VISIBLE DESPUÉS DE INICIAR SESIÓN)
   ===================================================================== -->
   <main id="userPortalView" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full">
 
-    <!-- Resumen superior de bienvenida y accesos directos -->
-    <div class="bg-white rounded-2xl shadow-card border border-slate-200/80 p-4 sm:p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3.5 min-w-0">
-        <div class="w-12 h-12 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center shrink-0 font-bold text-lg" id="portalAvatar">
-          HP
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 id="portalWelcomeName" class="text-lg sm:text-xl font-bold text-navy-900 truncate">Hola</h1>
-            <span class="inline-flex items-center gap-1 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2.5 py-0.5">
-              <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Identidad Verificada
-            </span>
-          </div>
-          <div id="portalWelcomeMeta" class="text-xs text-slate-500 tabular mt-0.5"></div>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="abrirModalQr()"
-          class="rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold px-3.5 py-2.5 flex items-center gap-2 transition shadow-sm">
-          <i data-lucide="qr-code" class="w-4 h-4 text-provi-300"></i>
-          <span>Mostrar mi QR de Acceso</span>
-        </button>
-        <button type="button" onclick="cambiarSeccionPortal('historial')"
-          class="rounded-xl bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold px-3.5 py-2.5 flex items-center gap-2 transition">
-          <i data-lucide="history" class="w-4 h-4 text-provi-600"></i>
-          <span>Mis Reservas (<span id="topCountReservas" class="tabular">0</span>)</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ============ SUB-VISTA 1: CATÁLOGO Y RESERVA INTELIGENTE ============ -->
+    <!-- ============ SUB-VISTA 1: CATÁLOGO SIMPLE + CALENDARIO (IZQ) Y HORAS LINEALES (DER) ============ -->
     <section id="portalSecReservar" class="space-y-6">
-      <div class="grid lg:grid-cols-3 gap-6 items-start">
-        <div class="lg:col-span-2 space-y-5">
-          <div>
-            <h2 class="text-xl font-bold text-navy-900 tracking-tight">Catálogo y Reserva Inteligente</h2>
-            <p class="text-sm text-slate-500">Selecciona un espacio o laboratorio para ver su disponibilidad en tiempo real.</p>
-          </div>
-          <div id="espacios" class="grid sm:grid-cols-2 gap-3.5"></div>
-          <div id="agenda"></div>
-        </div>
+      <!-- 4 Rectángulos de Espacios: SOLO Ícono y Título Grande -->
+      <div id="espacios" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
-        <!-- Columna derecha: Mis reservas activas + Credencial compacta -->
-        <div class="space-y-5">
-          <div id="misReservas" class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5"></div>
-          <div id="credencial"></div>
-        </div>
-      </div>
+      <!-- Agenda dividida: Calendario a la izquierda + Horas lineales hacia abajo a la derecha -->
+      <div id="agenda"></div>
     </section>
 
-    <!-- ============ SUB-VISTA 2: MIS RESERVAS E HISTORIAL COMPLETO ============ -->
+    <!-- ============ SUB-VISTA 2: MIS RESERVAS E HISTORIAL ============ -->
     <section id="portalSecHistorial" class="hidden space-y-6">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 class="text-xl font-bold text-navy-900 tracking-tight">Mis Reservas e Historial de Uso</h2>
-          <p class="text-sm text-slate-500">Revisa tus reservas activas, confirma tiempos de check-in y consulta tu trazabilidad histórica en el Hub.</p>
-        </div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-2xl font-extrabold text-navy-900">Mis Reservas</h2>
         <button type="button" onclick="cambiarSeccionPortal('reservar')"
-          class="rounded-xl bg-provi-600 hover:bg-provi-700 text-white text-xs font-semibold px-4 py-2.5 flex items-center gap-1.5 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> Nueva Reserva
+          class="rounded-2xl bg-provi-600 hover:bg-provi-700 text-white text-base font-bold px-5 py-3 flex items-center gap-2 transition">
+          <i data-lucide="plus" class="w-5 h-5"></i> Nueva Reserva
         </button>
       </div>
-
       <div id="historialCompletoContainer" class="space-y-4"></div>
     </section>
 
-    <!-- ============ SUB-VISTA 3: MI CREDENCIAL DIGITAL QR Y PERFIL ============ -->
+    <!-- ============ SUB-VISTA 3: MI CREDENCIAL QR ============ -->
     <section id="portalSecCredencial" class="hidden">
-      <div class="max-w-2xl mx-auto space-y-6">
-        <div class="text-center">
-          <h2 class="text-xl font-bold text-navy-900">Mi Credencial Digital · Hub Providencia</h2>
-          <p class="text-sm text-slate-500 mt-1">Presenta este código QR en el Tótem iPad de recepción para validar tu check-in sin formularios.</p>
-        </div>
+      <div class="max-w-xl mx-auto space-y-6">
         <div id="credencialGrande"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- ============ PIE DE PÁGINA CON TERCER BOTÓN DISCRETO DE ADMINISTRADOR ============ -->
-  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-3 w-full border-t border-slate-200/60 mt-auto">
-    <span>Hub Providencia · Municipalidad de Providencia · ProviTech Solutions</span>
-    <div class="flex items-center gap-4">
-      <a href="/poster.html" class="text-provi-700 font-semibold hover:underline flex items-center gap-1 transition" title="Ver y descargar Póster A0 Vertical listo para imprimir">
-        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
-        <span>Póster A0 (PDF)</span>
+  <!-- Pie minimalista -->
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-sm text-slate-400 flex flex-wrap items-center justify-between gap-3 w-full border-t border-slate-200/60 mt-auto">
+    <span>Hub Providencia</span>
+    <div class="flex items-center gap-5">
+      <a href="/poster.html" class="text-provi-700 font-bold hover:underline flex items-center gap-1.5 transition">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Póster A0</span>
       </a>
-      <a href="/totem" class="text-slate-400 hover:text-provi-700 flex items-center gap-1 transition" title="Abrir interfaz de Tótem para iPad en recepción">
-        <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
-        <span>Modo Tótem Recepción</span>
-      </a>
-      <!-- Tercer botón discreto / oculto para el Administrador Municipal -->
-      <a href="/admin" class="text-slate-400/80 hover:text-navy-900 flex items-center gap-1 transition" title="Acceso exclusivo para administración municipal (requiere PIN)">
-        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-        <span>Admin</span>
+      <a href="/totem" class="text-slate-500 hover:text-provi-700 font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="tablet" class="w-4 h-4"></i>
+        <span>Tótem iPad</span>
       </a>
     </div>
   </footer>
@@ -390,7 +300,7 @@
   <script src="/js/identidad.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      initPortalUsuario('identidad');
+      initPortalUsuario();
     });
   </script>
 </body>

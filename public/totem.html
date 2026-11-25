@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Tótem de Recepción | Hub Providencia</title>
+  <title>Tótem Recepción | Hub Providencia</title>
 
-  <!-- Configuración PWA y Meta Tags para iOS / iPadOS (Agregar a pantalla de inicio) -->
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#06142E">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +15,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -24,441 +23,322 @@
   <script src="/js/shared.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="font-sans bg-navy-950 text-white antialiased min-h-screen flex flex-col select-none">
+<body class="font-sans bg-navy-950 text-white antialiased min-h-screen flex flex-col select-none text-lg">
 
-  <!-- Alerta de desconexión con reconexión automática -->
-  <div id="totemOfflineOverlay" class="hidden bg-rose-600/95 border-b border-rose-400 text-white px-6 py-3 flex items-center justify-between gap-4 z-50 shadow-xl">
-    <div class="flex items-center gap-3">
-      <span class="relative flex h-3 w-3">
-        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
-      </span>
-      <i data-lucide="wifi-off" class="w-5 h-5 shrink-0"></i>
-      <div class="text-sm sm:text-base font-bold">
-        Sin conexión con el servidor de Hub Providencia · Reconectando automáticamente…
-      </div>
-    </div>
-    <span class="text-xs font-mono bg-black/25 px-3 py-1 rounded-full">Auto-Reconnect</span>
+  <!-- Alerta de desconexión -->
+  <div id="totemOfflineOverlay" class="hidden bg-rose-600 text-white px-6 py-4 flex items-center justify-center gap-3 z-50 text-xl font-extrabold">
+    <i data-lucide="wifi-off" class="w-6 h-6"></i>
+    <span>Sin conexión · Reconectando…</span>
   </div>
 
-  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,390px)]" aria-live="polite"></div>
+  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,420px)]" aria-live="polite"></div>
 
-  <!-- ============ CUERPO DEL KIOSCO / TÓTEM IPAD ============ -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-5 flex-1 w-full flex flex-col justify-center">
-    <div class="rounded-[2rem] bg-navy-900/90 border border-white/10 p-2 sm:p-3.5 shadow-2xl">
-      <div class="rounded-[1.5rem] bg-gradient-to-br from-navy-900 via-navy-900 to-navy-800 text-white overflow-hidden border border-white/10">
+  <!-- ============ CUERPO DEL TÓTEM IPAD (LETRAS GRANDES Y SIMPLES) ============ -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 flex-1 w-full flex flex-col justify-center">
+    <div class="rounded-[2rem] bg-navy-900 border border-white/15 overflow-hidden shadow-2xl">
 
-        <!-- Cabecera Minimalista del Tótem -->
-        <div class="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-7 py-3.5 border-b border-white/10 bg-black/25">
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow">
-              <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
-            </div>
-            <div>
-              <div class="font-bold text-sm sm:text-base leading-tight">Hub Providencia · Tótem de Recepción</div>
-              <div class="text-[11px] text-navy-100/70">Identidad Única · Reserva Presencial · Check-in Anti-Fantasmas</div>
-            </div>
-            <span id="totemConnPill" class="inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-3 py-1 bg-emerald-400/15 text-emerald-200 border border-emerald-300/30">
-              <span id="totemConnDot" class="inline-flex rounded-full h-2 w-2 bg-emerald-400 animate-pulse"></span>
-              <span id="totemConnLabel">En línea</span>
-            </span>
+      <!-- Cabecera Grande del Tótem -->
+      <div class="flex flex-wrap items-center justify-between gap-4 px-6 sm:px-8 py-5 border-b border-white/10 bg-black/25">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow">
+            <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
           </div>
-
-          <div class="flex items-center gap-3">
-            <!-- Contador de retorno por inactividad -->
-            <div id="inactivityBadge" class="hidden items-center gap-2 text-xs font-semibold bg-amber-400/20 border border-amber-300/40 rounded-full px-3 py-1 text-amber-200">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-              <span>Cierre automático en <strong id="inactivitySec" class="tabular">20</strong>s</span>
-              <button type="button" onclick="resetearPantallaTotem()" class="ml-1 underline hover:text-white">Finalizar</button>
-            </div>
-
-            <!-- Reloj del servidor -->
-            <div class="flex items-center gap-2 text-base sm:text-lg font-bold tabular text-navy-100">
-              <i data-lucide="clock" class="w-5 h-5 text-provi-300"></i>
-              <span id="reloj">--:--:--</span>
-            </div>
-
-            <button type="button" onclick="toggleFullscreenKiosk()" title="Pantalla completa"
-              class="touch-btn rounded-xl bg-white/10 hover:bg-white/15 p-2 text-navy-100 hover:text-white transition">
-              <i data-lucide="maximize" class="w-4 h-4"></i>
-            </button>
-          </div>
+          <div class="font-extrabold text-xl sm:text-2xl">Hub Providencia · Recepción</div>
+          <span id="totemConnPill" class="inline-flex items-center gap-2 text-sm font-bold rounded-full px-3.5 py-1 bg-emerald-400/15 text-emerald-200 border border-emerald-300/30">
+            <span id="totemConnDot" class="inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400 animate-pulse"></span>
+            <span id="totemConnLabel">En línea</span>
+          </span>
         </div>
 
-        <!-- Barra de Flujo Principal en el Tótem (Check-in | Iniciar Sesión y Reservar | Crear Cuenta) -->
-        <div id="totemTopModes" class="px-5 sm:px-7 py-3 bg-white/[0.03] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto flex-1 max-w-2xl">
-            <button type="button" id="btnModoCheckin" onclick="cambiarFlujoTotem('checkin')"
-              class="touch-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-provi-500 text-navy-950 shadow-md">
-              <i data-lucide="circle-check-big" class="w-4 h-4 shrink-0"></i>
-              <span>Tengo Reserva (Check-in)</span>
-            </button>
-            <button type="button" id="btnModoLogin" onclick="cambiarFlujoTotem('login')"
-              class="touch-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-white/10 text-navy-100 hover:bg-white/15">
-              <i data-lucide="log-in" class="w-4 h-4 shrink-0"></i>
-              <span>Iniciar Sesión / Reservar</span>
-            </button>
-            <button type="button" id="btnModoRegistro" onclick="cambiarFlujoTotem('registro')"
-              class="touch-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-white/10 text-navy-100 hover:bg-white/15">
-              <i data-lucide="user-plus" class="w-4 h-4 shrink-0"></i>
-              <span>Crear Cuenta Aquí</span>
-            </button>
+        <div class="flex items-center gap-4">
+          <div id="inactivityBadge" class="hidden items-center gap-2 text-base font-extrabold bg-amber-400/20 border border-amber-300/40 rounded-full px-4 py-1.5 text-amber-200">
+            <span>Inicio en <strong id="inactivitySec" class="tabular">20</strong>s</span>
+            <button type="button" onclick="resetearPantallaTotem()" class="ml-1 underline">Salir</button>
           </div>
 
-          <div id="totemUserActiveBar" class="hidden items-center gap-2.5">
-            <span class="text-xs text-provi-200 font-semibold flex items-center gap-1.5">
-              <i data-lucide="user-check" class="w-4 h-4 text-emerald-300"></i>
-              <span id="totemActiveUserName"></span>
-            </span>
-            <button type="button" onclick="resetearPantallaTotem()"
-              class="touch-btn rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-xs font-bold px-3 py-2 flex items-center gap-1.5 transition">
-              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-              <span>Terminar / Salir</span>
-            </button>
+          <div class="flex items-center gap-2 text-2xl sm:text-3xl font-extrabold tabular text-white">
+            <i data-lucide="clock" class="w-6 h-6 text-provi-300"></i>
+            <span id="reloj">--:--:--</span>
           </div>
         </div>
-
-        <!-- =====================================================================
-             FLUJO 1 DEL TÓTEM: CHECK-IN RÁPIDO (POR RUT TÁCTIL O CÁMARA QR)
-        ===================================================================== -->
-        <div id="flujoCheckin" class="grid lg:grid-cols-12 gap-0">
-
-          <!-- Columna Izquierda: Identificación por RUT o Cámara QR (7 cols) -->
-          <div class="lg:col-span-7 p-5 sm:p-7 lg:border-r border-white/10 flex flex-col justify-between">
-            <div>
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">¡Bienvenido/a al Hub!</h1>
-                  <p class="text-navy-100/80 text-sm mt-0.5">
-                    Confirma tu asistencia con tu <strong>QR Personal</strong> o digitando tu <strong>RUT</strong>.
-                  </p>
-                </div>
-                <div class="inline-flex rounded-2xl bg-black/30 p-1 border border-white/10">
-                  <button type="button" id="tabMetodoRut" onclick="cambiarMetodoTotem('rut')"
-                    class="touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-provi-500 text-navy-950 shadow">
-                    <i data-lucide="keyboard" class="w-4 h-4"></i> Teclado RUT
-                  </button>
-                  <button type="button" id="tabMetodoQr" onclick="cambiarMetodoTotem('qr')"
-                    class="touch-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition text-navy-100 hover:text-white">
-                    <i data-lucide="camera" class="w-4 h-4"></i> Cámara QR
-                  </button>
-                </div>
-              </div>
-
-              <!-- Mensaje de resultado de Check-in -->
-              <div id="totemMsg" class="mt-4"></div>
-
-              <!-- Panel Teclado RUT -->
-              <div id="panelRut" class="mt-4">
-                <div class="flex items-center justify-between mb-1.5">
-                  <label for="tRut" class="text-xs uppercase tracking-wider text-provi-300 font-bold">
-                    RUT (oculto parcialmente por privacidad)
-                  </label>
-                  <button type="button" onclick="toggleMascaraInput()"
-                    class="text-xs text-navy-100/70 hover:text-white flex items-center gap-1">
-                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> <span id="txtToggleMask">Modo privado activo</span>
-                  </button>
-                </div>
-
-                <div class="flex gap-2.5">
-                  <div class="relative flex-1 min-w-0">
-                    <input id="tRut" maxlength="12" autocomplete="off" placeholder="12.345.678-5"
-                      onkeydown="if(event.key==='Enter')confirmarPorRutInput()"
-                      class="w-full rounded-2xl bg-white text-navy-900 text-2xl sm:text-3xl font-extrabold tabular tracking-wider px-5 py-3.5 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-provi-400/60">
-                    <div id="tRutMaskedOverlay" onclick="focusInputRut()"
-                      class="hidden absolute inset-0 rounded-2xl bg-white text-navy-900 text-2xl sm:text-3xl font-extrabold tabular tracking-wider px-5 py-3.5 flex items-center justify-between cursor-text">
-                      <span id="tRutMaskedText"></span>
-                      <span class="text-xs font-semibold bg-navy-50 text-navy-700 px-2.5 py-1 rounded-lg">Protegido</span>
-                    </div>
-                  </div>
-                  <button type="button" onclick="confirmarPorRutInput()"
-                    class="touch-btn shrink-0 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold px-6 text-base sm:text-lg flex items-center gap-2 transition shadow-lg">
-                    <i data-lucide="circle-check-big" class="w-6 h-6"></i>
-                    <span>Check-in</span>
-                  </button>
-                </div>
-
-                <!-- Teclado Numérico Táctil -->
-                <div class="mt-3.5 grid grid-cols-4 gap-2">
-                  <button type="button" onclick="teclaRut('1')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">1</button>
-                  <button type="button" onclick="teclaRut('2')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">2</button>
-                  <button type="button" onclick="teclaRut('3')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">3</button>
-                  <button type="button" onclick="teclaRut('BACK')" class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 py-3 text-sm font-bold text-rose-200 flex items-center justify-center gap-1 transition">
-                    <i data-lucide="delete" class="w-5 h-5"></i> Borrar
-                  </button>
-
-                  <button type="button" onclick="teclaRut('4')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">4</button>
-                  <button type="button" onclick="teclaRut('5')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">5</button>
-                  <button type="button" onclick="teclaRut('6')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">6</button>
-                  <button type="button" onclick="teclaRut('CLEAR')" class="touch-btn rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 py-3 text-xs font-semibold text-navy-100/80 transition">
-                    Limpiar
-                  </button>
-
-                  <button type="button" onclick="teclaRut('7')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">7</button>
-                  <button type="button" onclick="teclaRut('8')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">8</button>
-                  <button type="button" onclick="teclaRut('9')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">9</button>
-                  <button type="button" onclick="teclaRut('K')" class="touch-btn rounded-2xl bg-provi-500/25 hover:bg-provi-500/35 border border-provi-400/40 py-3 text-2xl font-extrabold text-provi-200 transition">K</button>
-
-                  <button type="button" onclick="teclaRut('0')" class="touch-btn col-span-2 rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-3 text-2xl font-bold tabular transition">0</button>
-                  <button type="button" onclick="entrarPortalEnTotemConRut()" class="touch-btn col-span-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold py-3 text-xs sm:text-sm flex items-center justify-center gap-1.5 border border-white/15 transition">
-                    <i data-lucide="calendar-plus" class="w-4 h-4 text-provi-300"></i> Ver mi Cuenta / Reservar
-                  </button>
-                </div>
-              </div>
-
-              <!-- Panel Cámara QR -->
-              <div id="panelQr" class="hidden mt-4">
-                <div class="rounded-2xl bg-black/40 border border-white/15 p-4">
-                  <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div class="flex items-center gap-2 text-sm font-semibold text-provi-200">
-                      <i data-lucide="scan-line" class="w-4 h-4"></i>
-                      <span>Acerca tu Credencial QR a la cámara del iPad</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                      <button type="button" id="btnSwitchCam" onclick="cambiarCamaraQr()"
-                        class="hidden touch-btn rounded-xl bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold">
-                        Cambiar cámara
-                      </button>
-                      <button type="button" id="btnStopCam" onclick="detenerCamaraQr()"
-                        class="hidden touch-btn rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 px-3 py-1.5 text-xs font-semibold">
-                        Detener cámara
-                      </button>
-                    </div>
-                  </div>
-
-                  <div id="qrCameraBox" class="relative mx-auto max-w-md min-h-[220px] rounded-2xl bg-navy-950 border-2 border-dashed border-provi-400/50 grid place-items-center overflow-hidden">
-                    <div id="qrReader" class="w-full"></div>
-                    <div id="qrCameraPrompt" class="p-6 text-center">
-                      <div class="w-14 h-14 rounded-2xl bg-provi-500/20 border border-provi-400/30 grid place-items-center mx-auto mb-3">
-                        <i data-lucide="camera" class="w-7 h-7 text-provi-300"></i>
-                      </div>
-                      <div class="font-bold text-base">Lector Óptico de Credencial QR</div>
-                      <p class="text-xs text-navy-100/70 mt-1 max-w-xs mx-auto">
-                        Escanea tu QR personal (<code class="text-provi-300">prov_qr_…</code>) para confirmar check-in o abrir tu cuenta.
-                      </p>
-                      <button type="button" onclick="iniciarCamaraQr()"
-                        class="touch-btn mt-4 rounded-xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-bold px-5 py-2.5 text-sm inline-flex items-center gap-2 shadow-lg transition">
-                        <i data-lucide="video" class="w-4 h-4"></i> Activar Cámara del iPad
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Botón de lectura QR de prueba rápida -->
-              <div class="mt-3.5">
-                <button type="button" onclick="simularEscaneoQrToken()"
-                  class="touch-btn w-full rounded-2xl border border-dashed border-provi-400/50 hover:border-provi-300 hover:bg-white/5 px-4 py-3 flex items-center gap-3.5 transition text-left">
-                  <div id="qrZone" class="relative w-10 h-10 shrink-0 rounded-xl bg-white/10 grid place-items-center overflow-hidden">
-                    <i data-lucide="qr-code" class="w-6 h-6 text-provi-300"></i>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="font-bold text-sm leading-tight">Escanear Credencial QR Digital (Lectura Rápida)</div>
-                    <div class="text-xs text-navy-100/70 truncate">Valida el token opaco de la reserva seleccionada</div>
-                  </div>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Columna Derecha: Lista de Reservas del Bloque Actual (5 cols) -->
-          <div class="lg:col-span-5 p-5 sm:p-7 bg-white/[.02] flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
-                  <i data-lucide="list-checks" class="w-5 h-5 text-provi-300"></i>
-                  Reservas del Bloque Actual
-                </h2>
-                <span class="text-[11px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-200 border border-amber-300/30 rounded-full px-2.5 py-0.5">
-                  Tolerancia 15 min
-                </span>
-              </div>
-              <p class="text-xs text-navy-100/60 mb-3">
-                RUTs protegidos (<span class="font-mono">12.345.***-5</span>). Si no se confirma en 15 min, el bloque vuelve al catálogo.
-              </p>
-
-              <div id="totemLista" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
-            </div>
-
-            <!-- Controles de demostración colapsados de forma discreta -->
-            <details class="mt-4 rounded-xl border border-white/10 bg-black/20 px-3.5 py-2.5">
-              <summary class="cursor-pointer text-[11px] text-navy-100/60 hover:text-white flex items-center justify-between">
-                <span class="flex items-center gap-1.5"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-provi-300"></i> Simulación rápida para presentación (Pitch)</span>
-                <i data-lucide="chevron-down" class="chev w-4 h-4 transition-transform"></i>
-              </summary>
-              <div class="grid grid-cols-2 gap-2 mt-2.5">
-                <button type="button" onclick="demoConfirmarSeleccionada()"
-                  class="touch-btn rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-3 py-2.5 flex items-center justify-center gap-1.5 text-xs">
-                  <i data-lucide="circle-check-big" class="w-4 h-4"></i> Confirmar (&lt;15m)
-                </button>
-                <button type="button" onclick="demoExpirarSeleccionada()"
-                  class="touch-btn rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold px-3 py-2.5 flex items-center justify-center gap-1.5 text-xs">
-                  <i data-lucide="ghost" class="w-4 h-4"></i> Expirar (&gt;15m)
-                </button>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <!-- =====================================================================
-             FLUJO 2 DEL TÓTEM: CREAR CUENTA (IDENTIDAD ÚNICA) DIRECTO EN EL IPAD
-        ===================================================================== -->
-        <div id="flujoRegistroTotem" class="hidden p-5 sm:p-8">
-          <div class="max-w-2xl mx-auto">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div>
-                <h2 class="text-2xl font-extrabold">Crear mi Identidad Única en el Tótem</h2>
-                <p class="text-sm text-navy-100/75">Regístrate una sola vez aquí en recepción para obtener tu QR y reservar de inmediato.</p>
-              </div>
-              <button type="button" onclick="autocompletarRegistroTotem()"
-                class="touch-btn rounded-xl bg-provi-500/20 hover:bg-provi-500/30 border border-provi-400/40 text-provi-200 text-xs font-semibold px-3.5 py-2 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Autocompletar ejemplo
-              </button>
-            </div>
-
-            <form id="totemRegForm" onsubmit="registrarUsuarioDesdeTotem(event)" class="grid sm:grid-cols-2 gap-4 bg-white/5 border border-white/10 rounded-2xl p-5" novalidate>
-              <div>
-                <label class="block text-xs font-semibold text-provi-200 mb-1">RUT</label>
-                <input id="trRut" maxlength="12" placeholder="12.345.678-5" autocomplete="off"
-                  class="w-full rounded-xl bg-white text-navy-900 font-bold tabular px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-provi-200 mb-1">Nombre y apellidos</label>
-                <input id="trNombre" placeholder="Nombre completo" autocomplete="off"
-                  class="w-full rounded-xl bg-white text-navy-900 font-semibold px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-provi-200 mb-1">Correo electrónico</label>
-                <input id="trCorreo" type="email" placeholder="nombre@correo.cl" autocomplete="off"
-                  class="w-full rounded-xl bg-white text-navy-900 px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-provi-200 mb-1">Tipo de usuario</label>
-                <select id="trTipo" class="w-full rounded-xl bg-white text-navy-900 font-medium px-3.5 py-3 text-base">
-                  <option value="">Selecciona…</option>
-                  <option>Vecino</option>
-                  <option>Emprendedor</option>
-                  <option>Estudiante</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-provi-200 mb-1">Comuna</label>
-                <select id="trComuna" class="w-full rounded-xl bg-white text-navy-900 font-medium px-3.5 py-3 text-base">
-                  <option value="">Selecciona…</option>
-                  <option>Providencia</option>
-                  <option>Ñuñoa</option>
-                  <option>Las Condes</option>
-                  <option>Santiago</option>
-                  <option>Vitacura</option>
-                  <option>La Reina</option>
-                  <option>Otra comuna</option>
-                </select>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-provi-200 mb-1">Rubro / Ocupación</label>
-                <select id="trRubro" class="w-full rounded-xl bg-white text-navy-900 font-medium px-3.5 py-3 text-base">
-                  <option value="">Selecciona…</option>
-                  <option>Tecnología y Software</option>
-                  <option>Diseño y Fabricación Digital</option>
-                  <option>Comercio y Retail</option>
-                  <option>Gastronomía</option>
-                  <option>Educación</option>
-                  <option>Salud y Bienestar</option>
-                  <option>Servicios Profesionales</option>
-                  <option>Arte y Cultura</option>
-                  <option>Videojuegos y Entretenimiento</option>
-                  <option>Otro</option>
-                </select>
-              </div>
-              <div class="sm:col-span-2 flex gap-3 pt-2">
-                <button type="submit"
-                  class="touch-btn flex-1 rounded-xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-extrabold py-3.5 text-base flex items-center justify-center gap-2 shadow-lg transition">
-                  <i data-lucide="badge-check" class="w-5 h-5"></i>
-                  <span>Crear Identidad y Continuar a Reservar</span>
-                </button>
-                <button type="button" onclick="cambiarFlujoTotem('checkin')"
-                  class="touch-btn rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold px-5 py-3.5 text-sm">
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- =====================================================================
-             FLUJO 3 DEL TÓTEM: PORTAL INTERACTIVO EN TÓTEM (CATÁLOGO + CREDENCIAL + HISTORIAL)
-             Permite reservar con Check-in Presencial Inmediato desde el iPad
-        ===================================================================== -->
-        <div id="flujoPortalTotem" class="hidden p-5 sm:p-7 bg-slate-50 text-slate-800">
-          <!-- Si aún no ha ingresado su RUT para el portal del tótem -->
-          <div id="totemLoginPrompt" class="max-w-md mx-auto py-6 text-center">
-            <h2 class="text-2xl font-bold text-navy-900">Ingresa tu RUT para Reservar o Ver tu Historial</h2>
-            <p class="text-sm text-slate-500 mt-1">Accede a tu cuenta directamente desde el Tótem de Recepción.</p>
-            <div class="mt-4 flex gap-2">
-              <input id="totemPortalRutInput" maxlength="12" placeholder="12.345.678-5"
-                onkeydown="if(event.key==='Enter')loginPortalDesdeTotem()"
-                class="flex-1 rounded-xl border border-slate-300 px-4 py-3 text-xl font-bold tabular text-navy-900">
-              <button type="button" onclick="loginPortalDesdeTotem()"
-                class="touch-btn rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold px-5 py-3 text-sm flex items-center gap-1.5">
-                <span>Entrar</span>
-                <i data-lucide="arrow-right" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <div class="mt-4 flex flex-wrap justify-center gap-2">
-              <button type="button" onclick="loginPortalDesdeTotem('15.234.876-2')" class="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:border-provi-400">
-                Demo: Matías Soto
-              </button>
-              <button type="button" onclick="loginPortalDesdeTotem('18.765.432-7')" class="text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 font-medium text-slate-600 hover:border-provi-400">
-                Demo: Valentina Rojas
-              </button>
-              <button type="button" onclick="cambiarFlujoTotem('registro')" class="text-xs font-semibold text-provi-700 hover:underline px-2 py-1.5">
-                ¿No tienes cuenta? Crear aquí →
-              </button>
-            </div>
-          </div>
-
-          <!-- Contenido del Portal dentro del Tótem cuando el usuario está identificado -->
-          <div id="totemPortalContent" class="hidden space-y-6">
-            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900">
-              <span class="font-semibold flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
-                Estás reservando presencialmente en el Tótem: tus reservas para hoy quedan con <strong>Check-in Confirmado (En Uso)</strong> de inmediato.
-              </span>
-              <button type="button" onclick="cambiarFlujoTotem('checkin')" class="font-bold text-provi-700 hover:underline">
-                ← Volver a pantalla de Check-in
-              </button>
-            </div>
-
-            <div class="grid lg:grid-cols-3 gap-6 items-start">
-              <div class="lg:col-span-2 space-y-4">
-                <div id="espacios" class="grid sm:grid-cols-2 gap-3"></div>
-                <div id="agenda"></div>
-              </div>
-              <div class="space-y-4">
-                <div id="credencial"></div>
-                <div id="misReservas" class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-4"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
       </div>
+
+      <!-- 3 Botones Grandes del Tótem -->
+      <div class="px-6 sm:px-8 py-4 bg-white/[0.03] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div class="grid grid-cols-3 gap-3 w-full max-w-3xl">
+          <button type="button" id="btnModoCheckin" onclick="cambiarFlujoTotem('checkin')"
+            class="touch-btn py-4 px-5 rounded-2xl text-base sm:text-lg font-extrabold flex items-center justify-center gap-2.5 transition bg-provi-500 text-navy-950 shadow-md">
+            <i data-lucide="circle-check-big" class="w-6 h-6 shrink-0"></i>
+            <span>Check-in</span>
+          </button>
+          <button type="button" id="btnModoLogin" onclick="cambiarFlujoTotem('login')"
+            class="touch-btn py-4 px-5 rounded-2xl text-base sm:text-lg font-extrabold flex items-center justify-center gap-2.5 transition bg-white/10 text-white hover:bg-white/15">
+            <i data-lucide="calendar-plus" class="w-6 h-6 shrink-0"></i>
+            <span>Reservar</span>
+          </button>
+          <button type="button" id="btnModoRegistro" onclick="cambiarFlujoTotem('registro')"
+            class="touch-btn py-4 px-5 rounded-2xl text-base sm:text-lg font-extrabold flex items-center justify-center gap-2.5 transition bg-white/10 text-white hover:bg-white/15">
+            <i data-lucide="user-plus" class="w-6 h-6 shrink-0"></i>
+            <span>Crear Cuenta</span>
+          </button>
+        </div>
+
+        <div id="totemUserActiveBar" class="hidden items-center gap-3">
+          <span id="totemActiveUserName" class="text-base font-extrabold text-provi-200"></span>
+          <button type="button" onclick="resetearPantallaTotem()"
+            class="touch-btn rounded-2xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-base font-extrabold px-4 py-2.5 flex items-center gap-2">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           FLUJO 1: CHECK-IN TÁCTIL GRANDE
+      ===================================================================== -->
+      <div id="flujoCheckin" class="grid lg:grid-cols-12 gap-0">
+
+        <!-- Izquierda: Teclado RUT o Cámara QR (7 cols) -->
+        <div class="lg:col-span-7 p-6 sm:p-8 lg:border-r border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <h1 class="text-3xl sm:text-4xl font-extrabold">Check-in</h1>
+            <div class="inline-flex rounded-2xl bg-black/30 p-1.5 border border-white/10">
+              <button type="button" id="tabMetodoRut" onclick="cambiarMetodoTotem('rut')"
+                class="touch-btn px-5 py-2.5 rounded-xl text-base font-extrabold flex items-center gap-2 transition bg-provi-500 text-navy-950">
+                <i data-lucide="keyboard" class="w-5 h-5"></i> RUT
+              </button>
+              <button type="button" id="tabMetodoQr" onclick="cambiarMetodoTotem('qr')"
+                class="touch-btn px-5 py-2.5 rounded-xl text-base font-extrabold flex items-center gap-2 transition text-white">
+                <i data-lucide="camera" class="w-5 h-5"></i> Cámara QR
+              </button>
+            </div>
+          </div>
+
+          <div id="totemMsg" class="mb-4"></div>
+
+          <!-- Panel Teclado RUT Grande -->
+          <div id="panelRut">
+            <div class="flex gap-3">
+              <div class="relative flex-1 min-w-0">
+                <input id="tRut" maxlength="12" autocomplete="off" placeholder="12.345.678-5"
+                  onkeydown="if(event.key==='Enter')confirmarPorRutInput()"
+                  class="w-full rounded-2xl bg-white text-navy-900 text-3xl sm:text-4xl font-extrabold tabular tracking-wider px-5 py-4 placeholder:text-slate-300 focus:outline-none">
+                <div id="tRutMaskedOverlay" onclick="focusInputRut()"
+                  class="hidden absolute inset-0 rounded-2xl bg-white text-navy-900 text-3xl sm:text-4xl font-extrabold tabular tracking-wider px-5 py-4 flex items-center justify-between cursor-text">
+                  <span id="tRutMaskedText"></span>
+                </div>
+              </div>
+              <button type="button" onclick="confirmarPorRutInput()"
+                class="touch-btn shrink-0 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold px-7 text-xl sm:text-2xl flex items-center gap-2.5 shadow-lg">
+                <i data-lucide="circle-check-big" class="w-7 h-7"></i>
+                <span>Confirmar</span>
+              </button>
+            </div>
+
+            <!-- Teclado Numérico Táctil Grande -->
+            <div class="mt-4 grid grid-cols-4 gap-3">
+              <button type="button" onclick="teclaRut('1')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">1</button>
+              <button type="button" onclick="teclaRut('2')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">2</button>
+              <button type="button" onclick="teclaRut('3')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">3</button>
+              <button type="button" onclick="teclaRut('BACK')" class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 py-4 text-lg font-extrabold text-rose-200 flex items-center justify-center gap-1.5">
+                <i data-lucide="delete" class="w-6 h-6"></i> Borrar
+              </button>
+
+              <button type="button" onclick="teclaRut('4')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">4</button>
+              <button type="button" onclick="teclaRut('5')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">5</button>
+              <button type="button" onclick="teclaRut('6')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">6</button>
+              <button type="button" onclick="teclaRut('CLEAR')" class="touch-btn rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 py-4 text-lg font-extrabold text-navy-100">
+                Limpiar
+              </button>
+
+              <button type="button" onclick="teclaRut('7')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">7</button>
+              <button type="button" onclick="teclaRut('8')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">8</button>
+              <button type="button" onclick="teclaRut('9')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">9</button>
+              <button type="button" onclick="teclaRut('K')" class="touch-btn rounded-2xl bg-provi-500/25 hover:bg-provi-500/35 border border-provi-400/40 py-4 text-3xl font-extrabold text-provi-200">K</button>
+
+              <button type="button" onclick="teclaRut('0')" class="touch-btn col-span-2 rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-4 text-3xl font-extrabold tabular">0</button>
+              <button type="button" onclick="simularEscaneoQrToken()" class="touch-btn col-span-2 rounded-2xl bg-provi-500/25 hover:bg-provi-500/35 border border-provi-400/40 text-provi-100 font-extrabold py-4 text-lg flex items-center justify-center gap-2">
+                <i data-lucide="qr-code" class="w-6 h-6"></i> Escanear QR
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel Cámara QR -->
+          <div id="panelQr" class="hidden">
+            <div class="rounded-2xl bg-black/40 border border-white/15 p-5">
+              <div id="qrCameraBox" class="relative mx-auto max-w-md min-h-[260px] rounded-2xl bg-navy-950 border-2 border-dashed border-provi-400/50 grid place-items-center overflow-hidden">
+                <div id="qrReader" class="w-full"></div>
+                <div id="qrCameraPrompt" class="p-6 text-center">
+                  <button type="button" onclick="iniciarCamaraQr()"
+                    class="touch-btn rounded-2xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-extrabold px-6 py-4 text-lg inline-flex items-center gap-2.5 shadow-lg">
+                    <i data-lucide="video" class="w-6 h-6"></i> Activar Cámara QR
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derecha: Reservas en Espera (5 cols) -->
+        <div class="lg:col-span-5 p-6 sm:p-8 bg-white/[.02] flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <h2 class="font-extrabold text-2xl">Reservas de Hoy</h2>
+              <span class="text-sm font-extrabold bg-amber-400/20 text-amber-200 border border-amber-300/30 rounded-full px-3.5 py-1">
+                15 min
+              </span>
+            </div>
+
+            <div id="totemLista" class="space-y-3 max-h-[420px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-white/10">
+            <button type="button" onclick="demoConfirmarSeleccionada()"
+              class="touch-btn rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold px-4 py-3.5 flex items-center justify-center gap-2 text-base">
+              <i data-lucide="circle-check-big" class="w-5 h-5"></i> Confirmar
+            </button>
+            <button type="button" onclick="demoExpirarSeleccionada()"
+              class="touch-btn rounded-2xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold px-4 py-3.5 flex items-center justify-center gap-2 text-base">
+              <i data-lucide="ghost" class="w-5 h-5"></i> Liberar (15m)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           FLUJO 2: CREAR CUENTA EN EL TÓTEM
+      ===================================================================== -->
+      <div id="flujoRegistroTotem" class="hidden p-6 sm:p-8">
+        <div class="max-w-2xl mx-auto">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <h2 class="text-3xl font-extrabold">Crear Cuenta</h2>
+            <button type="button" onclick="autocompletarRegistroTotem()"
+              class="touch-btn rounded-2xl bg-provi-500/20 border border-provi-400/40 text-provi-200 text-base font-bold px-4 py-2.5 flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-5 h-5"></i> Autocompletar
+            </button>
+          </div>
+
+          <form id="totemRegForm" onsubmit="registrarUsuarioDesdeTotem(event)" class="grid sm:grid-cols-2 gap-4 bg-white/5 border border-white/10 rounded-3xl p-6" novalidate>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">RUT</label>
+              <input id="trRut" maxlength="12" placeholder="12.345.678-5" autocomplete="off"
+                class="w-full rounded-2xl bg-white text-navy-900 font-extrabold tabular px-4 py-3.5 text-xl">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">PIN (6 números)</label>
+              <input id="trPin" type="password" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"
+                class="w-full rounded-2xl bg-white text-navy-900 font-extrabold tabular tracking-widest px-4 py-3.5 text-xl">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">Nombre completo</label>
+              <input id="trNombre" placeholder="Nombre y apellidos" autocomplete="off"
+                class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">Correo</label>
+              <input id="trCorreo" type="email" placeholder="nombre@correo.cl" autocomplete="off"
+                class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">Perfil</label>
+              <select id="trTipo" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
+                <option value="">Selecciona…</option>
+                <option>Vecino</option>
+                <option>Emprendedor</option>
+                <option>Estudiante</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">Comuna</label>
+              <select id="trComuna" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
+                <option value="">Selecciona…</option>
+                <option>Providencia</option>
+                <option>Ñuñoa</option>
+                <option>Las Condes</option>
+                <option>Santiago</option>
+                <option>Vitacura</option>
+                <option>La Reina</option>
+                <option>Otra comuna</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-sm font-bold text-provi-200 mb-1.5">Rubro</label>
+              <select id="trRubro" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
+                <option value="">Selecciona…</option>
+                <option>Tecnología y Software</option>
+                <option>Diseño y Fabricación Digital</option>
+                <option>Comercio y Retail</option>
+                <option>Gastronomía</option>
+                <option>Educación</option>
+                <option>Salud y Bienestar</option>
+                <option>Servicios Profesionales</option>
+                <option>Arte y Cultura</option>
+                <option>Videojuegos y Entretenimiento</option>
+                <option>Otro</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 flex gap-3 pt-2">
+              <button type="submit"
+                class="touch-btn flex-1 rounded-2xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-extrabold py-4 text-xl flex items-center justify-center gap-2 shadow-lg">
+                <i data-lucide="badge-check" class="w-6 h-6"></i>
+                <span>Crear Cuenta</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           FLUJO 3: RESERVAR EN EL TÓTEM (CON CALENDARIO + HORAS LINEALES)
+      ===================================================================== -->
+      <div id="flujoPortalTotem" class="hidden p-6 sm:p-8 bg-slate-50 text-slate-800">
+        <!-- Login con RUT + PIN de 6 números dentro del Tótem -->
+        <div id="totemLoginPrompt" class="max-w-md mx-auto py-8 text-center">
+          <h2 class="text-3xl font-extrabold text-navy-900 mb-6">Iniciar Sesión</h2>
+          <div class="space-y-4 text-left">
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">RUT</label>
+              <input id="totemPortalRutInput" maxlength="12" placeholder="12.345.678-5"
+                class="w-full rounded-2xl border border-slate-300 px-4 py-4 text-2xl font-extrabold tabular text-navy-900">
+            </div>
+            <div>
+              <label class="block text-sm font-bold text-slate-700 mb-1">PIN (6 números)</label>
+              <input id="totemPortalPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••••"
+                onkeydown="if(event.key==='Enter')loginPortalDesdeTotem()"
+                class="w-full rounded-2xl border border-slate-300 px-4 py-4 text-2xl font-extrabold tracking-widest tabular text-navy-900">
+            </div>
+            <button type="button" onclick="loginPortalDesdeTotem()"
+              class="touch-btn w-full rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-4 text-xl flex items-center justify-center gap-2">
+              <span>Ingresar</span>
+              <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <div class="mt-5 flex flex-wrap justify-center gap-2">
+            <button type="button" onclick="loginPortalDesdeTotem('15.234.876-2', '123456')" class="text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2 font-bold text-slate-700">
+              Matías Soto (123456)
+            </button>
+            <button type="button" onclick="loginPortalDesdeTotem('18.765.432-7', '123456')" class="text-sm bg-white border border-slate-200 rounded-xl px-3.5 py-2 font-bold text-slate-700">
+              Valentina Rojas (123456)
+            </button>
+          </div>
+        </div>
+
+        <!-- Catálogo dentro del Tótem -->
+        <div id="totemPortalContent" class="hidden space-y-6">
+          <div id="espacios" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          <div id="agenda"></div>
+        </div>
+      </div>
+
     </div>
   </main>
 
-  <!-- Pie discreto con tercer botón oculto para Admin -->
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-4 pt-1 text-xs text-navy-100/40 flex flex-wrap items-center justify-between gap-2 w-full">
-    <span>Hub Providencia · Kiosco de Recepción Táctil</span>
-    <div class="flex items-center gap-4">
-      <a href="/" class="hover:text-provi-300 transition flex items-center gap-1">
-        <i data-lucide="globe" class="w-3.5 h-3.5"></i>
-        <span>Portal Web / Celular</span>
-      </a>
-      <a href="/admin" class="hover:text-white transition flex items-center gap-1" title="Panel de Administración Municipal (requiere PIN)">
-        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-        <span>Admin</span>
-      </a>
-    </div>
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-4 pt-1 text-sm text-navy-100/50 flex items-center justify-between w-full">
+    <span>Hub Providencia</span>
+    <a href="/" class="hover:text-provi-300 font-bold flex items-center gap-1.5">
+      <i data-lucide="globe" class="w-4 h-4"></i>
+      <span>Portal Web</span>
+    </a>
   </footer>
 
   <script src="/js/catalogo.js"></script>

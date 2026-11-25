@@ -76,9 +76,13 @@ function validarDatosUsuario(payload = {}) {
   const tipo_usuario = String(payload.tipo_usuario || payload.tipo || '').trim();
   const comuna = String(payload.comuna || '').trim();
   const rubro = String(payload.rubro || '').trim();
+  const pin = String(payload.pin || '123456').trim();
 
   if (!rutValid(rut)) {
-    errores.push('RUT inválido (dígito verificador Módulo 11 no coincide).');
+    errores.push('RUT inválido (dígito verificador no coincide).');
+  }
+  if (!/^\d{6}$/.test(pin)) {
+    errores.push('El PIN debe tener exactamente 6 números.');
   }
   if (nombre.split(/\s+/).filter(Boolean).length < 2) {
     errores.push('Debes ingresar nombre y apellido.');
@@ -105,7 +109,8 @@ function validarDatosUsuario(payload = {}) {
       correo,
       tipo_usuario,
       comuna,
-      rubro
+      rubro,
+      pin
     }
   };
 }

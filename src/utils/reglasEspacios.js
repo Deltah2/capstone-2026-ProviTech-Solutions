@@ -228,13 +228,15 @@ function validarReglasReserva({ espacio_id, slot, fecha, cupo }) {
     return { ok: false, error: 'No se pueden realizar reservas en fechas pasadas.' };
   }
 
-  // Regla de anticipación: Salas permiten hoy + 7 días; los demás espacios operan para el día en curso
+  // Regla de anticipación por calendario:
+  // - Salas de Reuniones: hoy + 7 días abiertos
+  // - Espacios diarios (Impresión 3D, Corte Láser, Cowork, Videojuegos): hoy y mañana abiertos (0 o 1 día)
   if (unidad.grupo_id === 'salas') {
     if (diasAnticipacion > 7) {
-      return { ok: false, error: 'Las Salas de Reuniones permiten máximo 7 días de anticipación.' };
+      return { ok: false, error: 'Las Salas permiten máximo 7 días de anticipación.' };
     }
-  } else if (diasAnticipacion > 0) {
-    return { ok: false, error: `${unidad.nombre_completo} solo admite reservas para la jornada del día.` };
+  } else if (diasAnticipacion > 1) {
+    return { ok: false, error: `${unidad.nombre_completo} solo permite agendar para hoy o mañana.` };
   }
 
   const slotsValidos = slotsDe(espacio_id);
