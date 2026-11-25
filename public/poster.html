@@ -5,11 +5,11 @@
   <title>Póster A0 | ProviTech Solutions — Hub Providencia</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     /* =====================================================================
        FORMATO A0 VERTICAL EXACTO (841 mm × 1189 mm)
-       Estilo Editorial Infográfico Plano (Inspirado en maqueta de referencia)
+       Estilo Editorial Infográfico Plano — Tipografía Grande de Alta Legibilidad
     ===================================================================== */
     @page {
       size: 841mm 1189mm;
@@ -25,11 +25,11 @@
     :root {
       --navy-dark: #3B556D;
       --blue-mid: #5B89B4;
-      --blue-bright: #4A90D9;
+      --blue-bright: #3B82F6;
       --grey-panel: #DCE1E5;
       --off-white: #F4F6F7;
-      --text-dark: #2C3E50;
-      --text-muted: #4A6074;
+      --text-dark: #1E293B;
+      --text-muted: #334155;
     }
 
     @media print {
@@ -46,6 +46,7 @@
       }
       .poster-viewport {
         padding: 0 !important;
+        height: auto !important;
         display: block !important;
       }
       .poster-a0 {
@@ -60,7 +61,7 @@
         margin: 0;
         padding: 0;
         min-height: 100vh;
-        background: #1E293B;
+        background: #0F172A;
         font-family: 'Inter', sans-serif;
         overflow-x: hidden;
         overflow-y: auto;
@@ -69,7 +70,8 @@
         position: sticky;
         top: 0;
         z-index: 9999;
-        background: #0F172A;
+        background: rgba(15, 23, 42, 0.96);
+        backdrop-filter: blur(8px);
         border-bottom: 1px solid #334155;
         padding: 12px 24px;
         display: flex;
@@ -87,7 +89,7 @@
       }
       .poster-a0 {
         transform-origin: top left;
-        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.55);
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.6);
         flex-shrink: 0;
       }
     }
@@ -96,61 +98,79 @@
       width: 841mm;
       height: 1189mm;
       display: grid;
-      grid-template-rows: 170mm 235mm 195mm 185mm 195mm 209mm;
+      grid-template-rows: 162mm 238mm 206mm 188mm 195mm 200mm;
       background: var(--off-white);
       font-family: 'Inter', sans-serif;
       color: var(--text-dark);
       overflow: hidden;
     }
 
-    /* Etiquetas rectangulares planas tipo maqueta */
-    .tag-dark {
+    /* Etiquetas rectangulares planas grandes */
+    .tag-dark, .tag-blue, .tag-white {
       display: inline-block;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 30pt;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 4.5mm 9mm;
+      margin-bottom: 6mm;
+      line-height: 1.1;
+    }
+
+    .tag-dark {
       background: var(--navy-dark);
       color: #FFFFFF;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 25pt;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 4.5mm 9mm;
-      margin-bottom: 8mm;
     }
 
     .tag-blue {
-      display: inline-block;
-      background: var(--blue-bright);
+      background: #3B82C4;
       color: #FFFFFF;
-      font-family: 'Montserrat', sans-serif;
-      font-size: 25pt;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 4.5mm 9mm;
-      margin-bottom: 8mm;
     }
 
     .tag-white {
-      display: inline-block;
       background: #FFFFFF;
       color: var(--navy-dark);
-      font-family: 'Montserrat', sans-serif;
-      font-size: 25pt;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 4.5mm 9mm;
-      margin-bottom: 8mm;
     }
 
+    /* Textos grandes y legibles a distancia de stand */
     .lead-text {
-      font-size: 23.5pt;
-      line-height: 1.44;
+      font-size: 27pt;
+      line-height: 1.36;
       font-weight: 500;
       margin: 0;
     }
 
-    /* ============ FILA 0: CABECERA EDITORIAL (170 mm) ============ */
+    .bullet-list {
+      margin: 4mm 0 0 0;
+      padding-left: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5mm;
+    }
+
+    .bullet-list li {
+      font-size: 26pt;
+      line-height: 1.33;
+      position: relative;
+      padding-left: 8mm;
+    }
+
+    .bullet-list li::before {
+      content: "▪";
+      position: absolute;
+      left: 0;
+      top: -0.5mm;
+      font-size: 28pt;
+      color: #3B82C4;
+    }
+
+    .bullet-list.light li::before {
+      color: #BAE6FD;
+    }
+
+    /* ============ FILA 0: CABECERA EDITORIAL (162 mm) ============ */
     .header-wrapper {
       display: flex;
       flex-direction: column;
@@ -164,50 +184,49 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10mm 25mm 8mm 25mm;
+      padding: 8mm 20mm 6mm 20mm;
       text-align: center;
     }
 
     .header-kicker {
       font-family: 'Montserrat', sans-serif;
-      font-size: 21pt;
-      font-weight: 700;
-      color: #B8CEE2;
-      letter-spacing: 0.12em;
+      font-size: 25pt;
+      font-weight: 800;
+      color: #C7DCED;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 3mm;
+      margin-bottom: 2.5mm;
     }
 
     .header-title {
       font-family: 'Montserrat', sans-serif;
-      font-size: 80pt;
+      font-size: 92pt;
       font-weight: 900;
-      color: #E8EEF2;
-      letter-spacing: 0.03em;
+      color: #F1F5F9;
+      letter-spacing: 0.02em;
       text-transform: uppercase;
       margin: 0;
-      line-height: 1;
+      line-height: 0.98;
     }
 
     .header-substrip {
       background: var(--off-white);
-      padding: 6mm 28mm;
+      padding: 4.5mm 22mm;
     }
 
     .header-substrip-inner {
-      border-top: 1.2mm solid var(--navy-dark);
-      border-bottom: 1.2mm solid var(--navy-dark);
-      padding: 4.5mm 0;
-      text-align: center;
-      font-size: 24pt;
-      font-weight: 600;
+      border-top: 1.4mm solid var(--navy-dark);
+      border-bottom: 1.4mm solid var(--navy-dark);
+      padding: 4mm 0;
+      font-size: 27pt;
+      font-weight: 700;
       color: var(--navy-dark);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
 
-    /* ============ FILA 1: SECCIÓN 1 - PROBLEMÁTICA (235 mm) ============ */
+    /* ============ FILA 1: SECCIÓN 1 - PROBLEMÁTICA (238 mm) ============ */
     .row-1 {
       display: grid;
       grid-template-columns: 54fr 46fr;
@@ -215,7 +234,7 @@
 
     .panel-grey {
       background: var(--grey-panel);
-      padding: 15mm 22mm;
+      padding: 13mm 19mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -223,7 +242,7 @@
 
     .panel-white {
       background: var(--off-white);
-      padding: 15mm 22mm;
+      padding: 13mm 19mm;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -231,60 +250,65 @@
 
     .stat-split {
       display: flex;
-      align-items: center;
-      gap: 10mm;
+      align-items: flex-start;
+      gap: 9mm;
     }
 
     .big-stat-box {
       background: var(--blue-mid);
       color: #FFFFFF;
       font-family: 'Montserrat', sans-serif;
-      font-size: 64pt;
+      font-size: 72pt;
       font-weight: 900;
-      padding: 11mm 12mm;
-      min-width: 145mm;
+      padding: 11mm 10mm;
+      min-width: 140mm;
       text-align: center;
-      line-height: 1;
+      line-height: 0.95;
       flex-shrink: 0;
     }
 
     .big-stat-box span {
       display: block;
-      font-size: 20pt;
-      font-weight: 700;
-      margin-top: 3mm;
-      letter-spacing: 0.04em;
+      font-size: 23pt;
+      font-weight: 800;
+      margin-top: 3.5mm;
+      letter-spacing: 0.03em;
     }
 
     .people-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 3mm;
-      margin-top: 6mm;
-      padding-top: 2mm;
+      gap: 2.5mm;
+      margin-top: 4mm;
     }
 
-    /* ============ FILA 2: SECCIÓN 2A - PROPUESTA Y ESPACIOS (195 mm) ============ */
+    /* ============ FILA 2: SECCIÓN 2A - PROPUESTA Y ESPACIOS (206 mm) ============ */
     .row-2 {
       display: grid;
-      grid-template-columns: 48fr 52fr;
+      grid-template-columns: 47fr 53fr;
     }
 
     .panel-blue-mid {
       background: var(--blue-mid);
       color: #FFFFFF;
-      padding: 15mm 24mm;
+      padding: 13mm 19mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pie-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10mm;
+      gap: 8mm;
     }
 
     .panel-navy {
       background: var(--navy-dark);
-      color: #E8EEF2;
-      padding: 15mm 24mm;
+      color: #F1F5F9;
+      padding: 13mm 19mm;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -293,16 +317,17 @@
     .pie-legend {
       display: flex;
       flex-direction: column;
-      gap: 7mm;
+      gap: 6mm;
     }
 
     .pie-item {
       display: flex;
-      align-items: center;
-      gap: 6mm;
-      font-size: 22.5pt;
+      align-items: flex-start;
+      gap: 5mm;
+      font-size: 25.5pt;
+      line-height: 1.26;
       font-weight: 600;
-      color: #F8FAFC;
+      color: #FFFFFF;
     }
 
     .pie-dot {
@@ -310,42 +335,43 @@
       height: 12mm;
       border-radius: 50%;
       flex-shrink: 0;
+      margin-top: 1.5mm;
     }
 
-    /* ============ FILA 3: SECCIÓN 2B - DIAGRAMA Y MEDICIONES (185 mm) ============ */
+    /* ============ FILA 3: SECCIÓN 2B - DIAGRAMA Y MEDICIONES (188 mm) ============ */
     .row-3 {
       background: var(--off-white);
-      padding: 14mm 24mm;
+      padding: 12mm 19mm;
       display: grid;
-      grid-template-columns: 44fr 56fr;
-      gap: 18mm;
+      grid-template-columns: 43fr 57fr;
+      gap: 15mm;
       align-items: center;
     }
 
     .h-bars-list {
       display: flex;
       flex-direction: column;
-      gap: 9mm;
+      gap: 7mm;
     }
 
     .h-bar-row {
       display: flex;
       flex-direction: column;
-      gap: 2.5mm;
+      gap: 2mm;
     }
 
     .h-bar-label {
       display: flex;
       justify-content: space-between;
-      font-size: 21pt;
-      font-weight: 700;
+      font-size: 25pt;
+      font-weight: 800;
       color: var(--navy-dark);
     }
 
     .h-bar-track {
       width: 100%;
-      height: 11mm;
-      background: #E2E6EA;
+      height: 12mm;
+      background: #DCE1E5;
       border-radius: 999px;
       overflow: hidden;
     }
@@ -359,52 +385,61 @@
     .row-4 {
       background: var(--blue-mid);
       color: #FFFFFF;
-      padding: 15mm 24mm;
+      padding: 13mm 19mm;
       display: grid;
-      grid-template-columns: 45fr 55fr;
-      gap: 16mm;
+      grid-template-columns: 48fr 52fr;
+      gap: 14mm;
       align-items: center;
     }
 
     .donuts-row {
       display: flex;
       align-items: center;
-      justify-content: space-around;
-      gap: 6mm;
+      justify-content: space-between;
+      gap: 5mm;
     }
 
     .donut-card {
       text-align: center;
+      flex: 1;
     }
 
     .donut-caption {
-      font-size: 21pt;
-      font-weight: 700;
+      font-size: 25pt;
+      font-weight: 800;
       color: #FFFFFF;
-      margin-top: 3.5mm;
+      margin-top: 3mm;
+      line-height: 1.18;
     }
 
-    /* ============ FILA 5: SECCIÓN 4 - PROYECCIÓN Y APLICACIÓN (209 mm) ============ */
+    .donut-sub {
+      font-size: 21pt;
+      font-weight: 600;
+      color: #E2E8F0;
+      margin-top: 1mm;
+    }
+
+    /* ============ FILA 5: SECCIÓN 4 - PROYECCIÓN Y APLICACIÓN (200 mm) ============ */
     .row-5 {
       display: grid;
-      grid-template-columns: 48fr 52fr;
+      grid-template-columns: 49fr 51fr;
     }
 
     .arrow-banner {
       display: flex;
       align-items: center;
-      gap: 8mm;
-      margin: 2mm 0 7mm 0;
+      gap: 6mm;
+      margin: 1mm 0 5mm 0;
     }
 
     .dark-pill-stat {
       background: var(--navy-dark);
       color: #FFFFFF;
       font-family: 'Montserrat', sans-serif;
-      font-size: 40pt;
+      font-size: 42pt;
       font-weight: 900;
-      padding: 4.5mm 11mm;
-      letter-spacing: 0.02em;
+      padding: 4mm 9mm;
+      letter-spacing: 0.01em;
     }
   </style>
 </head>
@@ -417,16 +452,16 @@
         ← Volver a la Aplicación
       </a>
       <div>
-        <div style="font-weight:800; font-size:15px;">Póster A0 Vertical Minimalista (84,1 cm × 118,9 cm)</div>
-        <div style="font-size:12px; color:#94A3B8;">Diseño Editorial Infográfico · ProviTech Solutions | Hub Providencia</div>
+        <div style="font-weight:800; font-size:15px;">Póster A0 Vertical (84,1 cm × 118,9 cm) — Tipografía Ampliada</div>
+        <div style="font-size:12px; color:#94A3B8;">Usa la rueda del mouse para bajar o cambia entre Ancho Completo y Vista Completa</div>
       </div>
     </div>
     <div style="display:flex; align-items:center; gap:10px;">
-      <button type="button" onclick="setZoomMode('fit')" id="btnFit" style="cursor:pointer; background:#4A90D9; color:#FFFFFF; border:none; padding:8px 14px; border-radius:10px; font-weight:700; font-size:13px;">
-        Ajustar a Pantalla
+      <button type="button" onclick="setZoomMode('full')" id="btnFull" style="cursor:pointer; background:#3B82C4; color:#FFFFFF; border:none; padding:8px 14px; border-radius:10px; font-weight:700; font-size:13px;">
+        Lectura Ancho Completo
       </button>
-      <button type="button" onclick="setZoomMode('full')" id="btnFull" style="cursor:pointer; background:rgba(255,255,255,0.1); color:#FFFFFF; border:1px solid rgba(255,255,255,0.2); padding:8px 14px; border-radius:10px; font-weight:600; font-size:13px;">
-        Zoom Detalle
+      <button type="button" onclick="setZoomMode('fit')" id="btnFit" style="cursor:pointer; background:rgba(255,255,255,0.1); color:#FFFFFF; border:1px solid rgba(255,255,255,0.2); padding:8px 14px; border-radius:10px; font-weight:600; font-size:13px;">
+        Ver Póster Entero
       </button>
       <a href="/Poster_A0_ProviTech_Solutions.pdf" download="Poster_A0_ProviTech_Solutions.pdf"
         style="background:#10B981; color:#052E16; text-decoration:none; font-weight:800; font-size:14px; padding:9px 18px; border-radius:10px; display:inline-flex; align-items:center; gap:8px;">
@@ -448,8 +483,8 @@
         </div>
         <div class="header-substrip">
           <div class="header-substrip-inner">
-            <span>Plataforma de Identidad Única, Reserva Inteligente y Tótem Anti-Fantasmas</span>
-            <span><strong>Equipo:</strong> L. Asencio · F. Barrios · J. Bernal</span>
+            <span>Identidad Única, Reserva Inteligente y Tótem Anti-Fantasmas</span>
+            <span><strong>Integrantes:</strong> Luckas Asencio · Felipe Barrios · José Bernal</span>
           </div>
         </div>
       </header>
@@ -458,35 +493,44 @@
            FILA 1 (SECCIÓN 1): EL PROBLEMA EN EL HUB Y GRÁFICO DE OCUPACIÓN
       =================================================================== -->
       <section class="row-1">
-        <!-- Bloque Izquierdo Gris: Problemática + 80% + Siluetas -->
+        <!-- Bloque Izquierdo Gris: Problemática + 15m + Siluetas -->
         <div class="panel-grey">
           <div>
-            <div class="tag-dark">1. EL PROBLEMA EN EL HUB PROVIDENCIA</div>
+            <div class="tag-dark">1. PROBLEMÁTICA EN EL HUB PROVIDENCIA</div>
             <div class="stat-split">
               <div class="big-stat-box">
                 15m
                 <span>TOLERANCIA</span>
               </div>
-              <p class="lead-text" style="color:var(--text-dark);">
-                El Hub agenda sus laboratorios por correo, repite formularios QR diarios con <strong>“datos sucios”</strong> y sufre <strong>“reservas fantasma”</strong> (cupos gratuitos bloqueados por personas que no asisten), afectando a vecinos, recepción y gestión municipal.
-              </p>
+              <div>
+                <p class="lead-text">
+                  El Hub administra espacios gratuitos para <strong>vecinos, emprendedores y estudiantes</strong> de forma manual:
+                </p>
+                <ul class="bullet-list">
+                  <li><strong>Sin agenda en línea:</strong> coordinación lenta por correo electrónico.</li>
+                  <li><strong>“Datos sucios”:</strong> QR diario repite RUTs sin validar y texto libre.</li>
+                  <li><strong>“Reservas fantasma”:</strong> faltar no tiene costo y bloquea salas vacías.</li>
+                </ul>
+              </div>
             </div>
           </div>
 
           <!-- 10 Siluetas humanas (8 ocupadas en azul, 2 "fantasmas" en blanco) -->
           <div>
+            <div style="font-size:22pt; font-weight:700; color:var(--navy-dark); margin-bottom:1mm;">
+              Impacto en recepción: cada bloque reservado sin asistencia (siluetas blancas) impide el uso a otro vecino
+            </div>
             <div class="people-row">
-              <!-- 8 siluetas azules + 2 blancas -->
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#FFFFFF"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#FFFFFF"/></svg>
-              <svg viewBox="0 0 60 120" width="26mm" height="44mm"><circle cx="30" cy="18" r="13" fill="#FFFFFF"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#FFFFFF"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#4E7EA8"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#4E7EA8"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#FFFFFF"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#FFFFFF"/></svg>
+              <svg viewBox="0 0 60 120" width="25mm" height="40mm"><circle cx="30" cy="18" r="13" fill="#FFFFFF"/><path d="M18 36h24l12 36-8 4-7-22v24l8 38h-10l-7-32-7 32H13l8-38V54l-7 22-8-4z" fill="#FFFFFF"/></svg>
             </div>
           </div>
         </div>
@@ -494,231 +538,253 @@
         <!-- Bloque Derecho Blanco: Gráfico de Columnas Verticales -->
         <div class="panel-white">
           <div>
-            <div class="tag-blue">DEMANDA Y BLOQUES RECUPERADOS</div>
-          </div>
-
-          <svg viewBox="0 0 680 390" width="100%" height="150mm">
-            <!-- Leyenda superior -->
-            <circle cx="150" cy="20" r="9" fill="#3B556D"/>
-            <text x="166" y="27" font-size="19" font-weight="600" fill="#4A6074">Ocupación Real</text>
-            <circle cx="335" cy="20" r="9" fill="#CBD5E1"/>
-            <text x="351" y="27" font-size="19" font-weight="600" fill="#4A6074">No-Show</text>
-            <circle cx="465" cy="20" r="9" fill="#4A90D9"/>
-            <text x="481" y="27" font-size="19" font-weight="600" fill="#4A6074">Cupo Recuperado</text>
-
-            <!-- Líneas de grilla -->
-            <line x1="60" y1="65" x2="650" y2="65" stroke="#CBD5E1" stroke-width="2"/>
-            <text x="42" y="72" text-anchor="end" font-size="18" fill="#64748B">60</text>
-
-            <line x1="60" y1="135" x2="650" y2="135" stroke="#CBD5E1" stroke-width="2"/>
-            <text x="42" y="142" text-anchor="end" font-size="18" fill="#64748B">40</text>
-
-            <line x1="60" y1="205" x2="650" y2="205" stroke="#CBD5E1" stroke-width="2"/>
-            <text x="42" y="212" text-anchor="end" font-size="18" fill="#64748B">20</text>
-
-            <line x1="60" y1="275" x2="650" y2="275" stroke="#3B556D" stroke-width="3"/>
-            <text x="42" y="282" text-anchor="end" font-size="18" fill="#64748B">0</text>
-
-            <!-- Grupo 1: Impresión 3D -->
-            <rect x="95" y="115" width="44" height="160" fill="#3B556D"/>
-            <rect x="143" y="215" width="44" height="60" fill="#CBD5E1"/>
-            <rect x="191" y="155" width="44" height="120" fill="#4A90D9"/>
-            <text x="165" y="312" text-anchor="middle" font-size="20" font-weight="700" fill="#2C3E50">Impresión 3D</text>
-
-            <!-- Grupo 2: Corte Láser -->
-            <rect x="290" y="75" width="44" height="200" fill="#3B556D"/>
-            <rect x="338" y="195" width="44" height="80" fill="#CBD5E1"/>
-            <rect x="386" y="110" width="44" height="165" fill="#4A90D9"/>
-            <text x="360" y="312" text-anchor="middle" font-size="20" font-weight="700" fill="#2C3E50">Corte Láser</text>
-
-            <!-- Grupo 3: Salas y Cowork -->
-            <rect x="485" y="95" width="44" height="180" fill="#3B556D"/>
-            <rect x="533" y="220" width="44" height="55" fill="#CBD5E1"/>
-            <rect x="581" y="135" width="44" height="140" fill="#4A90D9"/>
-            <text x="555" y="312" text-anchor="middle" font-size="20" font-weight="700" fill="#2C3E50">Salas y Cowork</text>
-          </svg>
-        </div>
-      </section>
-
-      <!-- ===================================================================
-           FILA 2 (SECCIÓN 2A): PROPUESTA Y REGLAS POR ESPACIO
-      =================================================================== -->
-      <section class="row-2">
-        <!-- Izquierda Azul Medio: Gráfico Circular + Leyenda de Espacios -->
-        <div class="panel-blue-mid">
-          <svg viewBox="0 0 240 240" width="125mm" height="125mm" style="flex-shrink:0;">
-            <!-- Sector 1: Blanco claro (0 a 150 grados) -->
-            <path d="M120,120 L120,12 A108,108 0 0,1 213.5,174 Z" fill="#F1F5F9"/>
-            <!-- Sector 2: Azul Oscuro (150 a 250 grados) -->
-            <path d="M120,120 L213.5,174 A108,108 0 0,1 37.3,189.4 Z" fill="#3B556D"/>
-            <!-- Sector 3: Gris Azulado (250 a 360 grados) -->
-            <path d="M120,120 L37.3,189.4 A108,108 0 0,1 120,12 Z" fill="#CBD5E1"/>
-          </svg>
-
-          <div class="pie-legend">
-            <div class="pie-item">
-              <span class="pie-dot" style="background:#3B556D;"></span>
-              <span><strong>Impresión 3D y Láser:</strong><br>Cupos 1–5h y bloques 30m</span>
-            </div>
-            <div class="pie-item">
-              <span class="pie-dot" style="background:#F1F5F9;"></span>
-              <span><strong>Cowork (40) y Gamer (12):</strong><br>Pase diario de uso libre</span>
-            </div>
-            <div class="pie-item">
-              <span class="pie-dot" style="background:#CBD5E1;"></span>
-              <span><strong>Salas 1 (5) y 4 (15 pax):</strong><br>Bloques 1h · Máx. 7 días</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Derecha Azul Oscuro: Descripción de la Propuesta -->
-        <div class="panel-navy">
-          <div>
-            <div class="tag-white">2. PROPUESTA Y DECISIONES CLAVE</div>
-            <p class="lead-text" style="color:#E2E8F0;">
-              Se evolucionó de un prototipo en memoria a una aplicación web conectada (<strong>Node.js + Socket.IO + MongoDB NoSQL</strong>) con flujo lineal minimalista: <strong>(1) Identidad Única</strong> con RUT Módulo 11 y QR opaco, <strong>(2) Agenda adaptativa</strong> según reglas del Hub, <strong>(3) Tótem iPad</strong> en recepción y <strong>(4) Panel Admin Municipal</strong>.
+            <div class="tag-blue">OCUPACIÓN REAL VS. CUPOS RECUPERADOS</div>
+            <p style="font-size:23pt; color:var(--text-muted); margin:0; font-weight:600;">
+              Trazabilidad semanal en el Panel Municipal: bloques confirmados vs. liberados a los 15 minutos
             </p>
           </div>
+
+          <svg viewBox="0 0 680 355" width="100%" height="140mm">
+            <!-- Leyenda superior grande -->
+            <circle cx="95" cy="24" r="10" fill="#3B556D"/>
+            <text x="113" y="32" font-size="22" font-weight="700" fill="#1E293B">Check-in Real</text>
+            <circle cx="300" cy="24" r="10" fill="#CBD5E1"/>
+            <text x="318" y="32" font-size="22" font-weight="700" fill="#1E293B">No-Show</text>
+            <circle cx="455" cy="24" r="10" fill="#3B82C4"/>
+            <text x="473" y="32" font-size="22" font-weight="700" fill="#1E293B">Recuperados</text>
+
+            <!-- Líneas de grilla -->
+            <line x1="65" y1="68" x2="655" y2="68" stroke="#CBD5E1" stroke-width="2.5"/>
+            <text x="48" y="76" text-anchor="end" font-size="22" font-weight="700" fill="#475569">60</text>
+
+            <line x1="65" y1="138" x2="655" y2="138" stroke="#CBD5E1" stroke-width="2.5"/>
+            <text x="48" y="146" text-anchor="end" font-size="22" font-weight="700" fill="#475569">40</text>
+
+            <line x1="65" y1="208" x2="655" y2="208" stroke="#CBD5E1" stroke-width="2.5"/>
+            <text x="48" y="216" text-anchor="end" font-size="22" font-weight="700" fill="#475569">20</text>
+
+            <line x1="65" y1="278" x2="655" y2="278" stroke="#3B556D" stroke-width="3.5"/>
+            <text x="48" y="286" text-anchor="end" font-size="22" font-weight="700" fill="#475569">0</text>
+
+            <!-- Grupo 1: Impresión 3D -->
+            <rect x="92" y="118" width="46" height="160" fill="#3B556D"/>
+            <rect x="142" y="218" width="46" height="60" fill="#CBD5E1"/>
+            <rect x="192" y="158" width="46" height="120" fill="#3B82C4"/>
+            <text x="165" y="322" text-anchor="middle" font-size="24" font-weight="800" fill="#1E293B">Impresión 3D</text>
+
+            <!-- Grupo 2: Corte Láser -->
+            <rect x="290" y="78" width="46" height="200" fill="#3B556D"/>
+            <rect x="340" y="198" width="46" height="80" fill="#CBD5E1"/>
+            <rect x="390" y="113" width="46" height="165" fill="#3B82C4"/>
+            <text x="363" y="322" text-anchor="middle" font-size="24" font-weight="800" fill="#1E293B">Corte Láser</text>
+
+            <!-- Grupo 3: Salas y Cowork -->
+            <rect x="488" y="98" width="46" height="180" fill="#3B556D"/>
+            <rect x="538" y="223" width="46" height="55" fill="#CBD5E1"/>
+            <rect x="588" y="138" width="46" height="140" fill="#3B82C4"/>
+            <text x="561" y="322" text-anchor="middle" font-size="24" font-weight="800" fill="#1E293B">Salas / Cowork</text>
+          </svg>
         </div>
       </section>
 
       <!-- ===================================================================
-           FILA 3 (SECCIÓN 2B): BARRAS DE DESEMPEÑO Y DIAGRAMA DE LA SOLUCIÓN
+           FILA 2 (SECCIÓN 2A): PROPUESTA, FASES Y REGLAS POR ESPACIO
       =================================================================== -->
-      <section class="row-3">
-        <!-- Izquierda: 3 Barras Horizontales Limpias -->
-        <div class="h-bars-list">
-          <div class="h-bar-row">
-            <div class="h-bar-label">
-              <span>T1. Registro Único (54s de 120s máx.)</span>
-              <span>45 %</span>
-            </div>
-            <div class="h-bar-track">
-              <div class="h-bar-fill" style="width:45%; background:var(--blue-bright);"></div>
-            </div>
+      <section class="row-2">
+        <!-- Izquierda Azul Medio: Gráfico Circular + Reglas de los 6 Espacios -->
+        <div class="panel-blue-mid">
+          <div style="font-family:'Montserrat',sans-serif; font-size:27pt; font-weight:900; color:#FFFFFF; text-transform:uppercase;">
+            REGLAS DE NEGOCIO POR ESPACIO (09:00 A 18:00 HRS)
           </div>
+          <div class="pie-box">
+            <svg viewBox="0 0 240 240" width="118mm" height="118mm" style="flex-shrink:0;">
+              <path d="M120,120 L120,10 A110,110 0 0,1 215,175 Z" fill="#F1F5F9"/>
+              <path d="M120,120 L215,175 A110,110 0 0,1 35,190 Z" fill="#3B556D"/>
+              <path d="M120,120 L35,190 A110,110 0 0,1 120,10 Z" fill="#CBD5E1"/>
+            </svg>
 
-          <div class="h-bar-row">
-            <div class="h-bar-label">
-              <span>T2. Reserva Corte Láser (28s de 60s máx.)</span>
-              <span>47 %</span>
-            </div>
-            <div class="h-bar-track">
-              <div class="h-bar-fill" style="width:47%; background:var(--blue-mid);"></div>
-            </div>
-          </div>
-
-          <div class="h-bar-row">
-            <div class="h-bar-label">
-              <span>T6. Check-in Tótem iPad (15s de 60s máx.)</span>
-              <span>25 %</span>
-            </div>
-            <div class="h-bar-track">
-              <div class="h-bar-fill" style="width:25%; background:var(--navy-dark);"></div>
+            <div class="pie-legend">
+              <div class="pie-item">
+                <span class="pie-dot" style="background:#3B556D;"></span>
+                <span><strong>Impresión 3D y Corte Láser:</strong><br>Cupos 1–2h / 3–5h (30m config.) y bloques rígidos de 30 min.</span>
+              </div>
+              <div class="pie-item">
+                <span class="pie-dot" style="background:#F1F5F9;"></span>
+                <span><strong>Cowork (40) y Videojuegos (12):</strong><br>Pase diario de uso libre con control de aforo en vivo.</span>
+              </div>
+              <div class="pie-item">
+                <span class="pie-dot" style="background:#CBD5E1;"></span>
+                <span><strong>Sala 1 (5 pax) y Sala 4 (15 pax):</strong><br>Bloques de 1 hora · Máx. 7 días de anticipación.</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Derecha: Diagrama de la Solución (Esquema Limpio de 4 Pasos) -->
+        <!-- Derecha Azul Oscuro: Descripción de la Propuesta y Fases -->
+        <div class="panel-navy">
+          <div>
+            <div class="tag-white">2. PROPUESTA Y DECISIONES DE DISEÑO</div>
+            <p class="lead-text" style="color:#F1F5F9; margin-bottom:3mm;">
+              Se evolucionó de un prototipo en navegador a una aplicación web conectada (<strong>Node.js + Express + Socket.IO + MongoDB NoSQL</strong>) en tres fases:
+            </p>
+            <ul class="bullet-list light">
+              <li><strong>1. Identidad Única:</strong> Registro con RUT Módulo 11, listas cerradas y <strong>QR con token opaco</strong> (<code style="font-size:24pt;">prov_qr_…</code>) que protege el RUT.</li>
+              <li><strong>2. Flujo Lineal Web + Tótem iPad:</strong> Login/Registro, catálogo, historial y check-in disponibles desde celular o en el mismo iPad de recepción.</li>
+              <li><strong>3. Motor Anti-Fantasmas en Servidor:</strong> Libera el cupo automáticamente si no se confirma asistencia en 15 minutos.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           FILA 3 (SECCIÓN 2B): TIEMPOS MEDIDOS Y DIAGRAMA DE LA SOLUCIÓN
+      =================================================================== -->
+      <section class="row-3">
+        <!-- Izquierda: Barras Horizontales Grandes con Título -->
         <div>
-          <div class="tag-blue" style="margin-bottom:5mm;">DIAGRAMA DE LA SOLUCIÓN (FLUJO EN VIVO)</div>
-          <svg viewBox="0 0 980 230" width="100%" height="95mm">
+          <div style="font-family:'Montserrat',sans-serif; font-size:27pt; font-weight:900; color:var(--navy-dark); text-transform:uppercase; margin-bottom:5mm;">
+            TIEMPO MEDIDO VS. MÁXIMO PERMITIDO
+          </div>
+          <div class="h-bars-list">
+            <div class="h-bar-row">
+              <div class="h-bar-label">
+                <span>T1. Registro Único (máx. 120 s)</span>
+                <span>54 seg</span>
+              </div>
+              <div class="h-bar-track">
+                <div class="h-bar-fill" style="width:45%; background:#3B82C4;"></div>
+              </div>
+            </div>
+
+            <div class="h-bar-row">
+              <div class="h-bar-label">
+                <span>T2. Reserva Corte Láser (máx. 60 s)</span>
+                <span>28 seg</span>
+              </div>
+              <div class="h-bar-track">
+                <div class="h-bar-fill" style="width:47%; background:var(--blue-mid);"></div>
+              </div>
+            </div>
+
+            <div class="h-bar-row">
+              <div class="h-bar-label">
+                <span>T5/T6. Check-in Tótem iPad (máx. 60 s)</span>
+                <span>15 seg</span>
+              </div>
+              <div class="h-bar-track">
+                <div class="h-bar-fill" style="width:25%; background:var(--navy-dark);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derecha: Diagrama de la Solución (Cajas y Texto Ampliado) -->
+        <div>
+          <div class="tag-blue" style="margin-bottom:4mm;">DIAGRAMA DE LA SOLUCIÓN Y CICLO DE 15 MIN</div>
+          <svg viewBox="0 0 980 250" width="100%" height="106mm">
             <defs>
-              <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#3B556D"/>
               </marker>
             </defs>
 
             <!-- Caja 1 -->
-            <rect x="5" y="15" width="210" height="200" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4"/>
-            <rect x="5" y="15" width="210" height="48" rx="10" fill="#3B556D"/>
-            <text x="110" y="47" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">1. IDENTIDAD</text>
-            <text x="110" y="95" text-anchor="middle" fill="#2C3E50" font-size="20" font-weight="700">Login / Registro</text>
-            <text x="110" y="130" text-anchor="middle" fill="#4A6074" font-size="18">RUT Módulo 11</text>
-            <text x="110" y="160" text-anchor="middle" fill="#4A6074" font-size="18">Listas cerradas</text>
-            <text x="110" y="190" text-anchor="middle" fill="#3B556D" font-size="18" font-weight="800">QR Token Opaco</text>
+            <rect x="4" y="10" width="214" height="230" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4.5"/>
+            <rect x="4" y="10" width="214" height="54" rx="10" fill="#3B556D"/>
+            <text x="111" y="46" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="900">1. IDENTIDAD</text>
+            <text x="111" y="96" text-anchor="middle" fill="#1E293B" font-size="23" font-weight="800">Login / Registro</text>
+            <text x="111" y="134" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">RUT Módulo 11</text>
+            <text x="111" y="168" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">Listas cerradas</text>
+            <text x="111" y="210" text-anchor="middle" fill="#3B556D" font-size="22" font-weight="900">QR Token Opaco</text>
 
-            <line x1="215" y1="115" x2="250" y2="115" stroke="#3B556D" stroke-width="5" marker-end="url(#ar)"/>
+            <line x1="218" y1="125" x2="253" y2="125" stroke="#3B556D" stroke-width="6" marker-end="url(#ar2)"/>
 
             <!-- Caja 2 -->
-            <rect x="258" y="15" width="215" height="200" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4"/>
-            <rect x="258" y="15" width="215" height="48" rx="10" fill="#4A90D9"/>
-            <text x="365" y="47" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">2. RESERVA</text>
-            <text x="365" y="95" text-anchor="middle" fill="#2C3E50" font-size="20" font-weight="700">API + MongoDB</text>
-            <text x="365" y="130" text-anchor="middle" fill="#4A6074" font-size="18">Valida reglas del</text>
-            <text x="365" y="158" text-anchor="middle" fill="#4A6074" font-size="18">espacio y guarda</text>
-            <text x="365" y="190" text-anchor="middle" fill="#3B556D" font-size="18" font-weight="800">Trazabilidad JSON</text>
+            <rect x="260" y="10" width="216" height="230" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4.5"/>
+            <rect x="260" y="10" width="216" height="54" rx="10" fill="#3B82C4"/>
+            <text x="368" y="46" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="900">2. RESERVA</text>
+            <text x="368" y="96" text-anchor="middle" fill="#1E293B" font-size="23" font-weight="800">API + MongoDB</text>
+            <text x="368" y="134" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">Valida reglas del</text>
+            <text x="368" y="168" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">espacio en vivo</text>
+            <text x="368" y="210" text-anchor="middle" fill="#3B556D" font-size="22" font-weight="900">3 Colecciones</text>
 
-            <line x1="473" y1="115" x2="508" y2="115" stroke="#3B556D" stroke-width="5" marker-end="url(#ar)"/>
+            <line x1="476" y1="125" x2="511" y2="125" stroke="#3B556D" stroke-width="6" marker-end="url(#ar2)"/>
 
             <!-- Caja 3 -->
-            <rect x="516" y="15" width="215" height="200" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4"/>
-            <rect x="516" y="15" width="215" height="48" rx="10" fill="#5B89B4"/>
-            <text x="623" y="47" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">3. TÓTEM IPAD</text>
-            <text x="623" y="95" text-anchor="middle" fill="#2C3E50" font-size="20" font-weight="700">Check-in 15 min</text>
-            <text x="623" y="130" text-anchor="middle" fill="#4A6074" font-size="18">Cámara QR o RUT</text>
-            <text x="623" y="158" text-anchor="middle" fill="#4A6074" font-size="18">Reloj en servidor</text>
-            <text x="623" y="190" text-anchor="middle" fill="#3B556D" font-size="18" font-weight="800">Socket.IO en vivo</text>
+            <rect x="518" y="10" width="216" height="230" rx="12" fill="#DCE1E5" stroke="#3B556D" stroke-width="4.5"/>
+            <rect x="518" y="10" width="216" height="54" rx="10" fill="#5B89B4"/>
+            <text x="626" y="46" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="900">3. TÓTEM IPAD</text>
+            <text x="626" y="96" text-anchor="middle" fill="#1E293B" font-size="23" font-weight="800">Espera 15 min</text>
+            <text x="626" y="134" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">Cámara QR / RUT</text>
+            <text x="626" y="168" text-anchor="middle" fill="#334155" font-size="21.5" font-weight="600">Reloj en servidor</text>
+            <text x="626" y="210" text-anchor="middle" fill="#3B556D" font-size="22" font-weight="900">Socket.IO</text>
 
-            <line x1="731" y1="75" x2="766" y2="75" stroke="#3B556D" stroke-width="5" marker-end="url(#ar)"/>
-            <line x1="731" y1="160" x2="766" y2="160" stroke="#3B556D" stroke-width="5" marker-end="url(#ar)"/>
+            <line x1="734" y1="75" x2="769" y2="75" stroke="#3B556D" stroke-width="6" marker-end="url(#ar2)"/>
+            <line x1="734" y1="175" x2="769" y2="175" stroke="#3B556D" stroke-width="6" marker-end="url(#ar2)"/>
 
             <!-- Caja 4A y 4B -->
-            <rect x="774" y="15" width="200" height="92" rx="10" fill="#3B556D"/>
-            <text x="874" y="55" text-anchor="middle" fill="#FFFFFF" font-size="21" font-weight="800">≤ 15m: EN USO</text>
-            <text x="874" y="86" text-anchor="middle" fill="#B8CEE2" font-size="17">+1 Ocupación Real</text>
+            <rect x="776" y="10" width="200" height="106" rx="10" fill="#3B556D"/>
+            <text x="876" y="56" text-anchor="middle" fill="#FFFFFF" font-size="23.5" font-weight="900">≤ 15m: EN USO</text>
+            <text x="876" y="92" text-anchor="middle" fill="#C7DCED" font-size="20.5" font-weight="700">+1 Asistencia Real</text>
 
-            <rect x="774" y="123" width="200" height="92" rx="10" fill="#4A90D9"/>
-            <text x="874" y="163" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="800">&gt; 15m: LIBERADA</text>
-            <text x="874" y="194" text-anchor="middle" fill="#E8EEF2" font-size="17">Vuelve al catálogo</text>
+            <rect x="776" y="134" width="200" height="106" rx="10" fill="#3B82C4"/>
+            <text x="876" y="180" text-anchor="middle" fill="#FFFFFF" font-size="22.5" font-weight="900">&gt; 15m: NO-SHOW</text>
+            <text x="876" y="216" text-anchor="middle" fill="#F1F5F9" font-size="20.5" font-weight="700">Libera el bloque</text>
           </svg>
         </div>
       </section>
 
       <!-- ===================================================================
-           FILA 4 (SECCIÓN 3): VALIDACIÓN, APRENDIZAJES Y 3 ANILLOS
+           FILA 4 (SECCIÓN 3): VALIDACIÓN, APRENDIZAJES Y 3 ANILLOS GRANDES
       =================================================================== -->
       <section class="row-4">
         <div>
           <div class="tag-white">3. VALIDACIÓN Y APRENDIZAJES</div>
-          <p class="lead-text" style="color:#F1F5F9;">
-            Validado mediante 8 tareas cronometradas y cuestionario <strong>SUS (86,5 pts)</strong> con vecinos, emprendedores, estudiantes y equipo Hub. <strong>Aprendizaje clave:</strong> se eliminaron las pestañas de prototipo, rediseñando a un flujo lineal que integra el registro y reserva directamente en el <strong>Tótem iPad</strong> con cámara HTTPS.
+          <p class="lead-text" style="color:#FFFFFF; margin-bottom:3mm;">
+            Evaluado con <strong>8 tareas guiadas sin pistas</strong> y escala <strong>SUS (Brooke, 1996)</strong> en los 3 perfiles de usuario y personal del Hub (<strong>0 infracciones de reglas</strong>).
           </p>
+          <ul class="bullet-list light">
+            <li><strong>Aprendizaje UX:</strong> Se eliminaron las 4 pestañas de prototipo, creando un flujo lineal con acceso Admin oculto tras PIN.</li>
+            <li><strong>Aprendizaje Tótem:</strong> Se integró crear cuenta y reservar en el mismo iPad + túnel <strong>HTTPS</strong> para cámara QR en Safari.</li>
+          </ul>
         </div>
 
-        <!-- 3 Gráficos de Anillo (Donuts) al estilo exacto de la guía -->
+        <!-- 3 Gráficos de Anillo (Donuts) Grandes -->
         <div class="donuts-row">
           <!-- Anillo 1: 92% -->
           <div class="donut-card">
-            <svg viewBox="0 0 180 180" width="96mm" height="96mm">
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="22" opacity="0.35"/>
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#DCE1E5" stroke-width="22"
+            <svg viewBox="0 0 180 180" width="102mm" height="102mm">
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="23" opacity="0.32"/>
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#DCE1E5" stroke-width="23"
                 stroke-dasharray="404 440" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
-              <text x="90" y="102" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="36" font-weight="900">92 %</text>
+              <text x="90" y="104" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="42" font-weight="900">92%</text>
             </svg>
             <div class="donut-caption">Tareas sin Ayuda</div>
+            <div class="donut-sub">(Meta &ge; 80%)</div>
           </div>
 
-          <!-- Anillo 2: 87% (86.5 SUS) -->
+          <!-- Anillo 2: 86,5 SUS -->
           <div class="donut-card">
-            <svg viewBox="0 0 180 180" width="96mm" height="96mm">
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="22" opacity="0.35"/>
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#3B556D" stroke-width="22"
-                stroke-dasharray="380 440" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
-              <text x="90" y="102" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="36" font-weight="900">86,5</text>
+            <svg viewBox="0 0 180 180" width="102mm" height="102mm">
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="23" opacity="0.32"/>
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#3B556D" stroke-width="23"
+                stroke-dasharray="381 440" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
+              <text x="90" y="104" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="41" font-weight="900">86,5</text>
             </svg>
-            <div class="donut-caption">Puntaje SUS (&ge;68)</div>
+            <div class="donut-caption">Puntaje SUS</div>
+            <div class="donut-sub">(Meta &ge; 68 · Excelente)</div>
           </div>
 
           <!-- Anillo 3: 100% -->
           <div class="donut-card">
-            <svg viewBox="0 0 180 180" width="96mm" height="96mm">
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="22" opacity="0.35"/>
-              <circle cx="90" cy="90" r="70" fill="none" stroke="#4A90D9" stroke-width="22"
+            <svg viewBox="0 0 180 180" width="102mm" height="102mm">
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#FFFFFF" stroke-width="23" opacity="0.32"/>
+              <circle cx="90" cy="90" r="70" fill="none" stroke="#2563EB" stroke-width="23"
                 stroke-dasharray="440 440" stroke-dashoffset="0" transform="rotate(-90 90 90)"/>
-              <text x="90" y="102" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="35" font-weight="900">100%</text>
+              <text x="90" y="104" text-anchor="middle" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="39" font-weight="900">100%</text>
             </svg>
-            <div class="donut-caption">No-Shows Liberados</div>
+            <div class="donut-caption">Cupos Liberados</div>
+            <div class="donut-sub">(En &lt; 2 seg a los 15m)</div>
           </div>
         </div>
       </section>
@@ -730,31 +796,32 @@
         <!-- Izquierda Azul Oscuro: Siguiente Versión -->
         <div class="panel-navy">
           <div>
-            <div class="tag-white">4. PROYECCIÓN DE LA SOLUCIÓN</div>
-            <p class="lead-text" style="color:#E2E8F0;">
-              A partir de la validación SUS, la siguiente versión sumará <strong>alertas por correo/WhatsApp</strong> 10 min antes del bloque y un botón de <strong>“Prórroga Asistida”</strong> en recepción para atrasos justificados, iniciando una marcha blanca de 4 semanas en Corte Láser e Impresión 3D.
-            </p>
+            <div class="tag-white">4. PROYECCIÓN Y SIGUIENTE VERSIÓN</div>
+            <ul class="bullet-list light">
+              <li><strong>Alertas y Prórroga Asistida (Vinculado al SUS):</strong> Recordatorio por correo/WhatsApp 10 min antes y botón en recepción de <em>“Excepción Asistida (+10 min)”</em> ante atrasos justificados.</li>
+              <li><strong>Marcha Blanca Gradual:</strong> Piloto real de 4 semanas en <strong>Corte Láser e Impresión 3D</strong> antes de escalar a los 6 espacios.</li>
+              <li><strong>Integración Estatal:</strong> Conexión con <strong>ClaveÚnica</strong> oficial y soporte fijo para el iPad en mesón.</li>
+            </ul>
           </div>
         </div>
 
         <!-- Derecha Gris Claro: Aplicación en el Hub + Flechas e Impacto -->
         <div class="panel-grey" style="justify-content:center;">
           <div>
-            <div class="tag-blue">APLICACIÓN EN EL CONTEXTO REAL</div>
+            <div class="tag-blue">APLICACIÓN EN EL CONTEXTO REAL DEL HUB</div>
             <div class="arrow-banner">
-              <!-- Flecha hacia abajo (reducción tiempo de reserva) -->
-              <svg viewBox="0 0 50 80" width="18mm" height="28mm">
-                <path d="M16 5h18v45h12L25 76 4 50h12z" fill="#4A90D9"/>
+              <svg viewBox="0 0 50 80" width="17mm" height="26mm">
+                <path d="M16 5h18v45h12L25 76 4 50h12z" fill="#3B82C4"/>
               </svg>
               <div class="dark-pill-stat">28s RESERVA · $0 LICENCIAS</div>
-              <!-- Flecha hacia arriba (aumento de cupos recuperados) -->
-              <svg viewBox="0 0 50 80" width="18mm" height="28mm">
-                <path d="M25 4l21 26H34v45H16V30H4z" fill="#4A90D9"/>
+              <svg viewBox="0 0 50 80" width="17mm" height="26mm">
+                <path d="M25 4l21 26H34v45H16V30H4z" fill="#3B82C4"/>
               </svg>
             </div>
-            <p class="lead-text" style="color:var(--text-dark);">
-              Para operar en el Hub se requiere <strong>1 iPad en modo kiosco</strong> (Acceso Guiado) en recepción, servidor en la nube (MongoDB Atlas), adecuación a la <strong>Ley N.º 21.719</strong> de datos personales y 1 hora de capacitación con protocolo de contingencia.
-            </p>
+            <ul class="bullet-list">
+              <li><strong>Equipamiento y Nube:</strong> 1 iPad en modo kiosco (<strong>Acceso Guiado iPadOS</strong>), Wi-Fi estable y servidor en <strong>MongoDB Atlas / Render</strong> (o FerretDB).</li>
+              <li><strong>Normativa y Operación:</strong> Cumplimiento <strong>Ley N.º 19.628 y Ley N.º 21.719</strong> (dic. 2026), capacitación de 1 h a recepción con protocolo de contingencia y señalética de la regla de 15 min.</li>
+            </ul>
           </div>
         </div>
       </section>
@@ -763,20 +830,21 @@
   </div>
 
   <script>
-    let zoomMode = 'fit';
+    // Por defecto abrimos en 'full' (Lectura Ancho Completo) para que en pantalla se lea grande y cómodo haciendo scroll
+    let zoomMode = 'full';
     function applyPosterScale() {
       const canvas = document.getElementById('posterCanvas');
       const viewport = document.getElementById('posterViewport');
       if (!canvas || !viewport) return;
       const posterWidthPx = 3179;
       const posterHeightPx = 4494;
-      const availWidth = Math.max(320, document.documentElement.clientWidth - 40);
+      const availWidth = Math.max(320, document.documentElement.clientWidth - 36);
       const availHeight = Math.max(400, window.innerHeight - 90);
       const scale = zoomMode === 'fit'
         ? Math.min(availWidth / posterWidthPx, availHeight / posterHeightPx)
         : Math.min(1, availWidth / posterWidthPx);
       const scaledW = posterWidthPx * scale;
-      const leftOffset = Math.max(16, (document.documentElement.clientWidth - scaledW) / 2);
+      const leftOffset = Math.max(12, (document.documentElement.clientWidth - scaledW) / 2);
       canvas.style.transform = `translateX(${leftOffset}px) scale(${scale})`;
       viewport.style.height = `${Math.ceil(posterHeightPx * scale) + 40}px`;
     }
@@ -785,8 +853,8 @@
       const bFit = document.getElementById('btnFit');
       const bFull = document.getElementById('btnFull');
       if (bFit && bFull) {
-        bFit.style.background = mode === 'fit' ? '#4A90D9' : 'rgba(255,255,255,0.1)';
-        bFull.style.background = mode === 'full' ? '#4A90D9' : 'rgba(255,255,255,0.1)';
+        bFit.style.background = mode === 'fit' ? '#3B82C4' : 'rgba(255,255,255,0.1)';
+        bFull.style.background = mode === 'full' ? '#3B82C4' : 'rgba(255,255,255,0.1)';
       }
       applyPosterScale();
     }
