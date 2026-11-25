@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProviTech Solutions | Hub Providencia — Identidad Única y Reservas</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0A1F44">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Banner de Desconexión Automática -->
+  <div id="offlineBanner" class="hidden bg-rose-600 text-white text-xs font-semibold py-2 px-4 text-center flex items-center justify-center gap-2">
+    <i data-lucide="wifi-off" class="w-4 h-4"></i>
+    <span>Se perdió la conexión con el servidor de Hub Providencia. Reconectando automáticamente…</span>
+  </div>
+
+  <!-- ============ NAVBAR MULTIPÁGINA ============ -->
+  <header class="sticky top-0 z-40 bg-navy-900 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center justify-between gap-3 py-3">
+        <a href="/" class="flex items-center gap-3 min-w-0">
+          <div class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow-md">
+            <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold tracking-tight leading-tight truncate">
+              ProviTech Solutions <span class="text-provi-300 font-medium">| Hub Providencia</span>
+            </div>
+            <div class="text-[11px] text-navy-100/70 leading-tight truncate">
+              Identidad Única · Reserva Inteligente · Control Anti-Fantasmas
+            </div>
+          </div>
+        </a>
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="navUserBadge"></div>
+          <div class="hidden md:flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-medium">
+            <span class="relative flex h-2 w-2">
+              <span data-conn-ping class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span data-conn-dot class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+            </span>
+            <i data-lucide="database" class="w-3.5 h-3.5 text-provi-300"></i>
+            <span data-conn-text>Arquitectura Open Source &amp; NoSQL Activa</span>
+          </div>
+          <button type="button" onclick="resetDemoGlobal()" title="Reiniciar datos de prueba en servidor"
+            class="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium hover:bg-white/10 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Reiniciar demo</span>
+          </button>
+        </div>
+      </div>
+      <div class="md:hidden flex items-center gap-2 pb-2 text-[11px] font-medium text-navy-100">
+        <span data-conn-dot class="inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+        <span data-conn-text>Arquitectura Open Source &amp; NoSQL Activa</span>
+      </div>
+      <nav id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-px" role="tablist"></nav>
+    </div>
+  </header>
+
+  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,390px)]" aria-live="polite"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full space-y-12">
+
+    <!-- ============ SECCIÓN 1: IDENTIDAD ÚNICA Y CREDENCIAL QR ============ -->
+    <section id="seccionIdentidad">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-provi-700 bg-provi-50 border border-provi-100 rounded-full px-3 py-1 mb-2">
+            <i data-lucide="fingerprint" class="w-3.5 h-3.5"></i> Módulo 1 · Registro Único Municipal
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-navy-900 tracking-tight">Identidad Única</h1>
+          <p class="text-slate-500 mt-1">Regístrate una sola vez. Tu credencial con QR real (token opaco) reemplaza los formularios diarios y evita datos sucios.</p>
+        </div>
+
+        <!-- Buscador rápido para usuarios ya registrados -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-2.5 flex items-center gap-2">
+          <div class="text-xs font-medium text-slate-500 pl-2 hidden sm:block">¿Ya tienes cuenta?</div>
+          <input id="loginRutInput" type="text" maxlength="12" placeholder="Ingresa tu RUT…"
+            onkeydown="if(event.key==='Enter')buscarRutExistentePrompt()"
+            class="w-36 sm:w-40 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold tabular focus:outline-none focus:ring-2 focus:ring-provi-400">
+          <button type="button" onclick="buscarRutExistentePrompt()"
+            class="rounded-xl bg-navy-800 hover:bg-navy-700 text-white text-xs font-semibold px-3 py-1.5 flex items-center gap-1 transition">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Cargar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-5 gap-6">
+        <!-- Formulario de Registro Estandarizado -->
+        <div class="lg:col-span-3 bg-white rounded-2xl shadow-card border border-slate-200/70 p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <h2 class="font-semibold text-navy-900 flex items-center gap-2">
+              <i data-lucide="user-plus" class="w-5 h-5 text-provi-600"></i> Registro único de usuario
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btnCambiarUsuario" type="button" onclick="limpiarSesionUsuario()"
+                class="hidden text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-full px-3 py-1.5 flex items-center gap-1.5 transition">
+                <i data-lucide="user-minus" class="w-3.5 h-3.5"></i> Cambiar usuario
+              </button>
+              <button type="button" onclick="autofillIdentidad()"
+                class="text-xs font-semibold text-provi-700 bg-provi-50 hover:bg-provi-100 border border-provi-100 rounded-full px-3 py-1.5 flex items-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Autocompletar demo
+              </button>
+            </div>
+          </div>
+
+          <form id="regForm" onsubmit="registrarIdentidad(event)" novalidate class="grid sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-1">
+              <label for="fRut" class="block text-sm font-medium text-slate-700 mb-1">RUT</label>
+              <div class="relative">
+                <input id="fRut" inputmode="text" autocomplete="off" maxlength="12" placeholder="12.345.678-5"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-10 tabular focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+                <span id="fRutIcon" class="absolute right-3 top-1/2 -translate-y-1/2"></span>
+              </div>
+              <p id="fRutMsg" class="text-xs mt-1 text-slate-400">Se valida el dígito verificador (módulo 11) en cliente y servidor.</p>
+            </div>
+
+            <div class="sm:col-span-1">
+              <label for="fNombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre completo</label>
+              <input id="fNombre" autocomplete="off" placeholder="Nombre y apellidos"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <p id="fNombreMsg" class="text-xs mt-1 text-slate-400">&nbsp;</p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="fCorreo" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+              <input id="fCorreo" type="email" autocomplete="off" placeholder="nombre@correo.cl"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <p id="fCorreoMsg" class="text-xs mt-1 text-slate-400">&nbsp;</p>
+            </div>
+
+            <div>
+              <label for="fTipo" class="block text-sm font-medium text-slate-700 mb-1">Tipo de usuario</label>
+              <select id="fTipo" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+                <option value="">Selecciona…</option>
+                <option>Vecino</option>
+                <option>Emprendedor</option>
+                <option>Estudiante</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="fComuna" class="block text-sm font-medium text-slate-700 mb-1">Comuna</label>
+              <select id="fComuna" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+                <option value="">Selecciona…</option>
+                <option>Providencia</option>
+                <option>Ñuñoa</option>
+                <option>Las Condes</option>
+                <option>Santiago</option>
+                <option>Vitacura</option>
+                <option>La Reina</option>
+                <option>Otra comuna</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="fRubro" class="block text-sm font-medium text-slate-700 mb-1">
+                Rubro / Ocupación <span class="text-slate-400 font-normal">(lista estandarizada)</span>
+              </label>
+              <select id="fRubro" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+                <option value="">Selecciona…</option>
+                <option>Tecnología y Software</option>
+                <option>Diseño y Fabricación Digital</option>
+                <option>Comercio y Retail</option>
+                <option>Gastronomía</option>
+                <option>Educación</option>
+                <option>Salud y Bienestar</option>
+                <option>Servicios Profesionales</option>
+                <option>Arte y Cultura</option>
+                <option>Videojuegos y Entretenimiento</option>
+                <option>Otro</option>
+              </select>
+              <p class="text-xs mt-1 text-slate-400 flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                Sin campos de texto libre: evita “datos sucios” en las métricas municipales.
+              </p>
+            </div>
+
+            <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+              <button id="btnReg" type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-sm">
+                <i data-lucide="badge-check" class="w-5 h-5"></i>
+                <span id="btnRegTxt">Crear mi Identidad Única</span>
+              </button>
+              <span id="regHint" class="text-sm text-slate-500"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- Columna Derecha: Credencial QR Real + Mis Reservas Activas -->
+        <div class="lg:col-span-2 space-y-6">
+          <div id="credencial"></div>
+          <div id="misReservas" class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECCIÓN 2: CATÁLOGO Y RESERVA INTELIGENTE ============ -->
+    <section id="seccionCatalogo" class="pt-4 border-t border-slate-200/80">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-provi-700 bg-provi-50 border border-provi-100 rounded-full px-3 py-1 mb-2">
+            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i> Módulo 2 · Agenda en Tiempo Real
+          </div>
+          <h2 class="text-2xl font-bold text-navy-900 tracking-tight">Catálogo y Reserva Inteligente</h2>
+          <p class="text-slate-500 mt-1">Elige un espacio: la agenda se adapta sola a las reglas reales de cada laboratorio y se sincroniza por Socket.IO.</p>
+        </div>
+        <a href="/catalogo" class="inline-flex items-center gap-1.5 text-xs font-semibold text-provi-700 bg-white hover:bg-provi-50 border border-slate-200 rounded-full px-3.5 py-2 transition shadow-sm">
+          <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Abrir Catálogo en página completa (/catalogo)
+        </a>
+      </div>
+
+      <div id="espacios" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+      <div id="agenda" class="mt-6"></div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 pt-4 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2 w-full">
+    <span>ProviTech Solutions · Plataforma Piloto para Hub Providencia (Universidad Mayor)</span>
+    <span>Stack 100% Open Source · Node.js + Socket.IO + MongoDB NoSQL · $0 en licencias</span>
+  </footer>
+
+  <script src="/js/catalogo.js"></script>
+  <script src="/js/identidad.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      initPortalUsuario('identidad');
+    });
+  </script>
+</body>
+</html>

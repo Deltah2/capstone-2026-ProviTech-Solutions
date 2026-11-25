@@ -1,0 +1,29 @@
+{
+  "name": "provitech-solutions-hub-providencia",
+  "version": "1.0.0",
+  "description": "Plataforma Full-Stack de Identidad Única, Reserva Inteligente, Tótem Anti-Fantasmas y Analítica Municipal — Hub Providencia (Capstone Universidad Mayor)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "keywords": [
+    "providencia",
+    "hub-providencia",
+    "provitech",
+    "universidad-mayor",
+    "nosql",
+    "mongodb",
+    "socket.io",
+    "totem"
+  ],
+  "author": "Luckas Ariel Asencio Vargas, Felipe Andrés Barrios Dos Santos, José Ignacio Bernal Suárez",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "mongodb": "^6.10.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}

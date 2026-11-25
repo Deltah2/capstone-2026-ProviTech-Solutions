@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProviTech Solutions | Hub Providencia — Prototipo MVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Inter', 'Roboto', 'system-ui', 'sans-serif'], mono: ['JetBrains Mono', 'ui-monospace', 'monospace'] },
+        colors: {
+          navy: { 50: '#EEF3FB', 100: '#D9E3F5', 600: '#1F4287', 700: '#17346E', 800: '#102A5C', 900: '#0A1F44', 950: '#06142E' },
+          provi: { 50: '#E6FAFC', 100: '#C3F1F6', 300: '#5FD6E3', 400: '#22C3D6', 500: '#00B0C7', 600: '#0891B2', 700: '#0B7490' }
+        },
+        boxShadow: { card: '0 1px 2px rgba(10,31,68,.04), 0 6px 20px -6px rgba(10,31,68,.10)' }
+      }
+    }
+  };
+</script>
+<script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  body { background: #F8FAFC; }
+  .tabular { font-variant-numeric: tabular-nums; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+  .toast { animation: toastIn .22s ease-out; }
+  @keyframes scan { 0% { top: 6%; } 50% { top: 90%; } 100% { top: 6%; } }
+  .scanline { animation: scan 1s ease-in-out infinite; }
+  @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(34,195,214,.7); } 100% { box-shadow: 0 0 0 14px rgba(34,195,214,0); } }
+  .flash { animation: flash .8s ease-out; }
+  .json-key { color: #7DD3FC; } .json-str { color: #A7F3D0; } .json-num { color: #FDBA74; }
+  .json-bool { color: #F9A8D4; } .json-null { color: #94A3B8; font-style: italic; }
+  details > summary { list-style: none; } details > summary::-webkit-details-marker { display: none; }
+  details[open] .chev { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) { .toast, .scanline, .flash, .animate-ping, .animate-pulse { animation: none !important; } }
+</style>
+</head>
+<body class="font-sans text-slate-800 antialiased min-h-screen">
+
+<!-- ============ NAVBAR ============ -->
+<header class="sticky top-0 z-40 bg-navy-900 text-white shadow-lg">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="flex items-center justify-between gap-3 py-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow-md">
+          <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="font-bold tracking-tight leading-tight truncate">ProviTech Solutions <span class="text-provi-300 font-medium">| Hub Providencia</span></div>
+          <div class="text-[11px] text-navy-100/70 leading-tight truncate">Reservas · Control de acceso · Métricas de uso</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden md:flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5 text-xs font-medium">
+          <span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span></span>
+          <i data-lucide="database" class="w-3.5 h-3.5 text-provi-300"></i>
+          Arquitectura Open Source &amp; NoSQL Activa
+        </div>
+        <button onclick="resetDemo()" title="Reiniciar la demo" class="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium hover:bg-white/10 transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Reiniciar demo</span>
+        </button>
+      </div>
+    </div>
+    <div class="md:hidden flex items-center gap-2 pb-2 text-[11px] font-medium text-navy-100">
+      <span class="inline-flex rounded-full h-2 w-2 bg-emerald-400"></span> Arquitectura Open Source &amp; NoSQL Activa
+    </div>
+    <nav id="tabs" class="flex gap-1 overflow-x-auto no-scrollbar -mb-px" role="tablist"></nav>
+  </div>
+</header>
+
+<div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,380px)]" aria-live="polite"></div>
+
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+  <!-- ============ VISTA 1: IDENTIDAD ============ -->
+  <section id="view-1">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-navy-900 tracking-tight">Identidad Única</h1>
+      <p class="text-slate-500 mt-1">Regístrate una sola vez. Tu credencial con QR reemplaza los formularios diarios y los correos de coordinación.</p>
+    </div>
+    <div class="grid lg:grid-cols-5 gap-6">
+      <div class="lg:col-span-3 bg-white rounded-2xl shadow-card border border-slate-200/70 p-6">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <h2 class="font-semibold text-navy-900 flex items-center gap-2"><i data-lucide="user-plus" class="w-5 h-5 text-provi-600"></i> Registro único de usuario</h2>
+          <button type="button" onclick="autofill()" class="text-xs font-semibold text-provi-700 bg-provi-50 hover:bg-provi-100 border border-provi-100 rounded-full px-3 py-1.5 flex items-center gap-1.5 transition">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Autocompletar demo
+          </button>
+        </div>
+        <form id="regForm" onsubmit="registrar(event)" novalidate class="grid sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-1">
+            <label for="fRut" class="block text-sm font-medium text-slate-700 mb-1">RUT</label>
+            <div class="relative">
+              <input id="fRut" inputmode="text" autocomplete="off" maxlength="12" placeholder="12.345.678-5"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 pr-10 tabular focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <span id="fRutIcon" class="absolute right-3 top-1/2 -translate-y-1/2"></span>
+            </div>
+            <p id="fRutMsg" class="text-xs mt-1 text-slate-400">Se valida el dígito verificador (módulo 11) en tiempo real.</p>
+          </div>
+          <div class="sm:col-span-1">
+            <label for="fNombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre completo</label>
+            <input id="fNombre" autocomplete="off" placeholder="Nombre y apellidos"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+            <p id="fNombreMsg" class="text-xs mt-1 text-slate-400">&nbsp;</p>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="fCorreo" class="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+            <input id="fCorreo" type="email" autocomplete="off" placeholder="nombre@correo.cl"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+            <p id="fCorreoMsg" class="text-xs mt-1 text-slate-400">&nbsp;</p>
+          </div>
+          <div>
+            <label for="fTipo" class="block text-sm font-medium text-slate-700 mb-1">Tipo de usuario</label>
+            <select id="fTipo" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <option value="">Selecciona…</option><option>Vecino</option><option>Emprendedor</option><option>Estudiante</option>
+            </select>
+          </div>
+          <div>
+            <label for="fComuna" class="block text-sm font-medium text-slate-700 mb-1">Comuna</label>
+            <select id="fComuna" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <option value="">Selecciona…</option><option>Providencia</option><option>Ñuñoa</option><option>Las Condes</option><option>Santiago</option><option>Vitacura</option><option>La Reina</option><option>Otra comuna</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="fRubro" class="block text-sm font-medium text-slate-700 mb-1">Rubro / Ocupación <span class="text-slate-400 font-normal">(lista estandarizada)</span></label>
+            <select id="fRubro" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-provi-400 focus:border-provi-500 transition">
+              <option value="">Selecciona…</option>
+              <option>Tecnología y Software</option><option>Diseño y Fabricación Digital</option><option>Comercio y Retail</option><option>Gastronomía</option><option>Educación</option><option>Salud y Bienestar</option><option>Servicios Profesionales</option><option>Arte y Cultura</option><option>Videojuegos y Entretenimiento</option><option>Otro</option>
+            </select>
+            <p class="text-xs mt-1 text-slate-400 flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Sin campos de texto libre: evita “datos sucios” en las métricas municipales.</p>
+          </div>
+          <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+            <button id="btnReg" type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="badge-check" class="w-5 h-5"></i><span id="btnRegTxt">Crear mi Identidad Única</span>
+            </button>
+            <span id="regHint" class="text-sm text-slate-500"></span>
+          </div>
+        </form>
+      </div>
+      <div class="lg:col-span-2 space-y-6">
+        <div id="credencial"></div>
+        <div id="misReservas" class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VISTA 2: CATÁLOGO ============ -->
+  <section id="view-2" class="hidden">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-navy-900 tracking-tight">Catálogo y Reserva Inteligente</h1>
+      <p class="text-slate-500 mt-1">Elige un espacio: la agenda se adapta sola a las reglas reales de cada laboratorio.</p>
+    </div>
+    <div id="espacios" class="grid sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    <div id="agenda" class="mt-6"></div>
+  </section>
+
+  <!-- ============ VISTA 3: TÓTEM ============ -->
+  <section id="view-3" class="hidden">
+    <div class="mb-6">
+      <h1 class="text-2xl font-bold text-navy-900 tracking-tight">Tótem de Recepción · Check-in Anti-Fantasmas</h1>
+      <p class="text-slate-500 mt-1">Si la asistencia no se valida dentro de 15 minutos, el bloque se libera solo y vuelve al catálogo en vivo.</p>
+    </div>
+    <div class="rounded-[2rem] bg-navy-950 p-3 sm:p-4 shadow-2xl">
+      <div class="rounded-[1.4rem] bg-gradient-to-br from-navy-900 to-navy-800 text-white overflow-hidden">
+        <div class="flex items-center justify-between px-5 sm:px-8 py-4 border-b border-white/10">
+          <div class="flex items-center gap-2 text-sm font-medium text-navy-100"><i data-lucide="map-pin" class="w-4 h-4 text-provi-300"></i> Recepción · Hub Providencia</div>
+          <div class="flex items-center gap-2 text-sm tabular text-navy-100"><i data-lucide="clock" class="w-4 h-4 text-provi-300"></i><span id="reloj">--:--:--</span></div>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-0">
+          <!-- Identificación -->
+          <div class="p-5 sm:p-8 lg:border-r border-white/10">
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight">¡Bienvenido/a!</h2>
+            <p class="text-navy-100/80 mt-1">Digita tu RUT o acerca tu QR personal para confirmar tu asistencia.</p>
+            <label for="tRut" class="block text-xs uppercase tracking-wider text-provi-300 font-semibold mt-6 mb-2">RUT</label>
+            <div class="flex gap-2">
+              <input id="tRut" maxlength="12" autocomplete="off" placeholder="12.345.678-5" onkeydown="if(event.key==='Enter')identificar()"
+                class="flex-1 min-w-0 rounded-2xl bg-white text-navy-900 text-2xl sm:text-3xl font-bold tabular tracking-wide px-5 py-4 placeholder:text-slate-300 focus:outline-none focus:ring-4 focus:ring-provi-400/60">
+              <button onclick="identificar()" class="shrink-0 rounded-2xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-bold px-5 text-lg transition" aria-label="Identificar"><i data-lucide="arrow-right" class="w-6 h-6"></i></button>
+            </div>
+            <div class="flex items-center gap-3 my-5 text-xs text-navy-100/60"><span class="h-px flex-1 bg-white/10"></span>o<span class="h-px flex-1 bg-white/10"></span></div>
+            <button onclick="simularQR()" class="w-full rounded-2xl border-2 border-dashed border-provi-400/60 hover:border-provi-300 hover:bg-white/5 px-5 py-5 flex items-center gap-4 transition text-left">
+              <div id="qrZone" class="relative w-16 h-16 shrink-0 rounded-xl bg-white/10 grid place-items-center overflow-hidden">
+                <i data-lucide="qr-code" class="w-9 h-9 text-provi-300"></i>
+              </div>
+              <div><div class="font-bold text-lg">Simular Escaneo de QR Personal</div><div class="text-sm text-navy-100/70">Lee la credencial digital del usuario registrado</div></div>
+            </button>
+            <div id="totemMsg" class="mt-5 min-h-[72px]"></div>
+          </div>
+          <!-- Lista en vivo -->
+          <div class="p-5 sm:p-8 bg-white/[.03]">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="font-semibold flex items-center gap-2"><i data-lucide="list-checks" class="w-5 h-5 text-provi-300"></i> Reservas del Bloque Actual</h3>
+              <span class="text-[11px] font-semibold uppercase tracking-wider bg-amber-400/15 text-amber-200 border border-amber-300/30 rounded-full px-2.5 py-1">Tolerancia 15 min</span>
+            </div>
+            <div id="totemLista" class="space-y-2.5"></div>
+            <div class="mt-5 rounded-2xl border border-dashed border-white/25 p-4">
+              <div class="text-[11px] uppercase tracking-wider text-navy-100/70 font-semibold mb-3 flex items-center gap-1.5"><i data-lucide="presentation" class="w-3.5 h-3.5"></i> Controles de demostración (Pitch) — sobre la reserva seleccionada</div>
+              <div class="grid sm:grid-cols-2 gap-3">
+                <button onclick="demoConfirmar()" class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold px-4 py-3.5 flex items-center justify-center gap-2 transition text-sm">
+                  <i data-lucide="circle-check-big" class="w-5 h-5 shrink-0"></i><span>Confirmar Check-in <span class="font-medium opacity-80">(&lt; 15 min)</span></span>
+                </button>
+                <button onclick="demoExpirar()" class="rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold px-4 py-3.5 flex items-center justify-center gap-2 transition text-sm">
+                  <i data-lucide="ghost" class="w-5 h-5 shrink-0"></i><span>Simular Expiración <span class="font-medium opacity-80">(&gt; 15 min · Fantasma)</span></span>
+                </button>
+              </div>
+              <p class="text-[11px] text-navy-100/50 mt-3">Modo demo: la tolerancia de tus reservas de hoy comienza a correr al crearlas. Al llegar a 00:00 se liberan automáticamente.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VISTA 4: ADMIN ============ -->
+  <section id="view-4" class="hidden">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-navy-900 tracking-tight">Panel Admin Municipal</h1>
+        <p class="text-slate-500 mt-1">Indicadores en tiempo real para la toma de decisiones del Hub.</p>
+      </div>
+      <span class="text-xs font-medium text-slate-500 bg-white border border-slate-200 rounded-full px-3 py-1.5 flex items-center gap-1.5"><i data-lucide="flask-conical" class="w-3.5 h-3.5"></i> Datos simulados (semana en curso) + acciones en vivo de la demo</span>
+    </div>
+    <div id="kpis" class="grid grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    <div class="grid lg:grid-cols-2 gap-6 mt-6">
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5">
+        <h3 class="font-semibold text-navy-900">Ocupación Real vs. Reservas Fantasma por Espacio</h3>
+        <p class="text-xs text-slate-500 mb-3">Bloques con check-in confirmado vs. bloques liberados por inasistencia</p>
+        <div class="h-72"><canvas id="chEspacios" role="img" aria-label="Gráfico de barras: ocupación real y reservas fantasma por espacio"></canvas></div>
+      </div>
+      <div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5">
+        <h3 class="font-semibold text-navy-900">Demanda por Horario Punta (09:00 a 18:00 hrs)</h3>
+        <p class="text-xs text-slate-500 mb-3">Reservas iniciadas por hora · todos los espacios</p>
+        <div class="h-72"><canvas id="chHoras" role="img" aria-label="Gráfico de líneas: reservas por hora del día"></canvas></div>
+      </div>
+    </div>
+    <details open class="mt-6 bg-navy-950 rounded-2xl shadow-card overflow-hidden">
+      <summary class="cursor-pointer flex items-center justify-between gap-3 px-5 py-4 text-white">
+        <span class="flex items-center gap-2.5 font-semibold"><i data-lucide="database" class="w-5 h-5 text-provi-300"></i> Inspector de Base de Datos NoSQL <span class="hidden sm:inline text-navy-100/60 font-normal">(MongoDB Document Preview)</span></span>
+        <span class="flex items-center gap-3 text-xs text-emerald-300"><span class="flex items-center gap-1.5"><span class="inline-flex rounded-full h-2 w-2 bg-emerald-400 animate-pulse"></span> en vivo</span><i data-lucide="chevron-down" class="chev w-5 h-5 text-white transition-transform"></i></span>
+      </summary>
+      <div class="border-t border-white/10">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 pt-3">
+          <div id="jsonTabs" class="flex gap-1 overflow-x-auto no-scrollbar"></div>
+          <div id="lastOp" class="font-mono text-[11px] text-navy-100/60 truncate max-w-full"></div>
+        </div>
+        <pre id="jsonView" class="font-mono text-[12.5px] leading-relaxed text-slate-200 px-5 py-4 max-h-[460px] overflow-auto"></pre>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+  <span>ProviTech Solutions · Prototipo MVP para Hub Providencia</span>
+  <span>Stack 100% Open Source · Modelo documental NoSQL · $0 en licencias</span>
+</footer>
+
+<script>
+/* =====================================================================
+   UTILIDADES
+===================================================================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const HOY = dateKey(new Date());
+const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+const addMin = (hhmm, m) => { const [h, mi] = hhmm.split(':').map(Number); const t = h * 60 + mi + m; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
+const fmtTimer = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+
+/* ---- RUT chileno ---- */
+const rutClean = (v) => String(v).replace(/[^0-9kK]/g, '').toUpperCase();
+function rutDV(cuerpo) { let s = 0, m = 2; for (let i = cuerpo.length - 1; i >= 0; i--) { s += Number(cuerpo[i]) * m; m = m === 7 ? 2 : m + 1; } const r = 11 - (s % 11); return r === 11 ? '0' : r === 10 ? 'K' : String(r); }
+function rutFormat(v) { const c = rutClean(v); if (c.length < 2) return c; const cuerpo = c.slice(0, -1), dv = c.slice(-1); return cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + '-' + dv; }
+function rutValid(v) { const c = rutClean(v); if (!/^\d{7,8}[0-9K]$/.test(c)) return false; return rutDV(c.slice(0, -1)) === c.slice(-1); }
+const rutFrom = (n) => rutFormat(String(n) + rutDV(String(n)));
+const rutMask = (r) => r.replace(/\.(\d{3})-/, '.***-');
+
+/* =====================================================================
+   MODELO: ESPACIOS Y REGLAS DE NEGOCIO
+===================================================================== */
+const TOLERANCIA_MS = 15 * 60 * 1000;
+const ESPACIOS = [
+  { id: 'imp3d', nombre: 'Laboratorio Impresión 3D', icon: 'box', badge: 'Modalidad por Cupos (1-2h / 3-5h) · 30 min presenciales requeridos',
+    desc: 'Deja tu pieza imprimiendo: solo necesitas estar presente para la configuración.', unidades: [{ id: 'imp3d', nombre: 'Impresión 3D', cat: 0 }] },
+  { id: 'laser', nombre: 'Laboratorio Corte Láser', icon: 'zap', badge: 'Bloques rígidos de 30 min',
+    desc: 'Uso supervisado de la cortadora. Bloques exactos, sin extensiones.', unidades: [{ id: 'laser', nombre: 'Corte Láser', cat: 1 }] },
+  { id: 'salas', nombre: 'Salas de Reuniones', sub: 'Sala 1: 5 pax | Sala 4: 15 pax', icon: 'users', badge: 'Bloques de 1 hora · Máx. 7 días de anticipación',
+    desc: 'Reuniones de equipo, mentorías y talleres pequeños.', unidades: [{ id: 'sala1', nombre: 'Sala 1', aforo: '5 personas', cat: 2 }, { id: 'sala4', nombre: 'Sala 4', aforo: '15 personas', cat: 3 }] },
+  { id: 'cowork', nombre: 'Cowork y Lab Videojuegos', icon: 'gamepad-2', badge: 'Pase Diario Libre',
+    desc: 'Uso libre durante toda la jornada, sin bloques horarios.', unidades: [{ id: 'cowork', nombre: 'Cowork', cupos: 40, cat: 4 }, { id: 'gamer', nombre: 'Lab Videojuegos', cupos: 12, cat: 4 }] }
+];
+const UNIDAD = {}; ESPACIOS.forEach((e) => e.unidades.forEach((u) => (UNIDAD[u.id] = { ...u, espacio: e })));
+const CATS = ['Impresión 3D', 'Corte Láser', 'Sala 1', 'Sala 4', 'Cowork y Videojuegos'];
+const BASE = { real: [46, 64, 31, 24, 118], ghost: [9, 14, 8, 6, 17], ofertados: 380, horas: [18, 27, 39, 44, 31, 22, 36, 41, 29, 12] };
+const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
+
+function slotsDe(unidadId) {
+  const out = [];
+  if (unidadId === 'laser') for (let t = 9 * 60; t < 18 * 60; t += 30) out.push(`${pad(Math.floor(t / 60))}:${pad(t % 60)}`);
+  else if (unidadId === 'cowork' || unidadId === 'gamer') out.push('DIA');
+  else for (let h = 9; h < 18; h++) out.push(`${pad(h)}:00`);
+  return out;
+}
+
+/* =====================================================================
+   ESTADO GLOBAL
+===================================================================== */
+let state;
+function initState() {
+  state = {
+    vista: 1, user: null, espacioSel: 'imp3d', subSel: { salas: 'sala1', cowork: 'cowork' }, cupo3d: 'corto', fechaSel: HOY,
+    reservas: [], liberados: new Set(), seq: 0, totemSel: null, totemMsg: null, jsonTab: 'reservas_trazabilidad',
+    live: { real: [0, 0, 0, 0, 0], ghost: [0, 0, 0, 0, 0] }, lastOp: 'db.reservas_trazabilidad.find({ fecha: "' + HOY + '" })'
+  };
+  const semillas = [
+    ['Matías Soto Vergara', 15234876, 'laser', '10:30', 828], ['Valentina Rojas Pinto', 18765432, 'imp3d', '11:00', 615],
+    ['Ignacio Paredes León', 9876543, 'sala1', '10:00', 422], ['Francisca Muñoz Araya', 20111222, 'sala4', '12:00', 280]
+  ];
+  semillas.forEach(([nombre, n, unidad, slot, seg]) => crearReserva({ rut: rutFrom(n), nombre }, unidad, slot, HOY, { seed: true, restante: seg * 1000, cupo: 'corto' }));
+}
+
+const ACTIVOS = ['pendiente_checkin', 'en_uso', 'agendada'];
+const ESTADO_UI = {
+  pendiente_checkin: { txt: 'En espera de Check-in', cls: 'bg-amber-100 text-amber-800 border-amber-200', dark: 'bg-amber-400/15 text-amber-200 border-amber-300/30', icon: 'hourglass' },
+  en_uso: { txt: 'En Uso (Confirmado)', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', dark: 'bg-emerald-400/15 text-emerald-200 border-emerald-300/40', icon: 'circle-check-big' },
+  liberada_no_show: { txt: 'Liberada por Inasistencia (No-Show)', cls: 'bg-rose-100 text-rose-800 border-rose-200', dark: 'bg-rose-500/20 text-rose-200 border-rose-300/40', icon: 'ghost' },
+  agendada: { txt: 'Agendada', cls: 'bg-sky-100 text-sky-800 border-sky-200', dark: '', icon: 'calendar-check' },
+  cancelada: { txt: 'Cancelada', cls: 'bg-slate-100 text-slate-600 border-slate-200', dark: '', icon: 'x' }
+};
+
+function crearReserva(persona, unidadId, slot, fecha, opt = {}) {
+  const u = UNIDAD[unidadId], ahora = new Date();
+  const esPase = slot === 'DIA', esHoy = fecha === HOY;
+  let fin, modalidad;
+  if (esPase) { fin = '18:00'; modalidad = 'pase_diario_libre'; }
+  else if (unidadId === 'imp3d') { fin = addMin(slot, opt.cupo === 'largo' ? 300 : 120); modalidad = opt.cupo === 'largo' ? 'cupo_largo_3_5h' : 'cupo_corto_1_2h'; }
+  else if (unidadId === 'laser') { fin = addMin(slot, 30); modalidad = 'bloque_rigido_30min'; }
+  else { fin = addMin(slot, 60); modalidad = 'bloque_1h'; }
+  const r = {
+    _id: 'res_' + String(++state.seq).padStart(4, '0'), usuario_rut: persona.rut, usuario_nombre: persona.nombre,
+    espacio_id: unidadId, espacio_nombre: u.espacio.id === 'salas' || u.espacio.id === 'cowork' ? u.nombre : u.espacio.nombre,
+    fecha, bloque: { inicio: esPase ? '09:00' : slot, fin }, modalidad,
+    estado: esHoy ? 'pendiente_checkin' : 'agendada',
+    check_in: { tolerancia_min: 15, confirmado_en: null, metodo: null },
+    eventos: [{ tipo: 'reserva_creada', ts: ahora.toISOString() }],
+    slot, mine: !opt.seed, seed: !!opt.seed, deadline: esHoy ? Date.now() + (opt.restante ?? TOLERANCIA_MS) : null
+  };
+  if (unidadId === 'imp3d') r.presencial_requerido_min = 30;
+  state.reservas.push(r);
+  return r;
+}
+const docReserva = ({ slot, mine, seed, deadline, ...doc }) => doc;
+const getRes = (id) => state.reservas.find((r) => r._id === id);
+const keyDe = (unidad, fecha, slot) => `${unidad}|${fecha}|${slot}`;
+
+function estadoSlot(unidad, fecha, slot) {
+  const r = state.reservas.find((x) => x.espacio_id === unidad && x.fecha === fecha && x.slot === slot && ACTIVOS.includes(x.estado));
+  if (r) return r.mine ? 'mine' : r.estado === 'pendiente_checkin' ? 'pendiente' : 'ocupado';
+  if (state.liberados.has(keyDe(unidad, fecha, slot))) return 'disponible';
+  if (state.reservas.some((x) => x.seed && x.espacio_id === unidad && x.fecha === fecha && x.slot === slot)) return 'disponible';
+  return hash(keyDe(unidad, fecha, slot)) < 0.34 ? 'ocupado' : 'disponible';
+}
+function cuposPase(unidad) {
+  const total = UNIDAD[unidad].cupos, base = Math.round(total * (0.55 + hash(unidad + HOY) * 0.25));
+  const vivos = state.reservas.filter((r) => r.espacio_id === unidad && r.fecha === HOY && ACTIVOS.includes(r.estado)).length;
+  return { total, usados: Math.min(total, base + vivos), libres: Math.max(0, total - base - vivos) };
+}
+
+/* =====================================================================
+   TOASTS
+===================================================================== */
+function toast(titulo, detalle = '', tipo = 'ok') {
+  const cfg = { ok: ['circle-check-big', 'text-emerald-600', 'border-emerald-200'], warn: ['triangle-alert', 'text-amber-600', 'border-amber-200'], bad: ['ghost', 'text-rose-600', 'border-rose-200'], info: ['info', 'text-provi-600', 'border-provi-100'] }[tipo];
+  const el = document.createElement('div');
+  el.className = `toast bg-white rounded-xl shadow-xl border ${cfg[2]} p-3.5 flex gap-3 items-start`;
+  el.innerHTML = `<i data-lucide="${cfg[0]}" class="w-5 h-5 shrink-0 mt-0.5 ${cfg[1]}"></i><div class="min-w-0"><div class="font-semibold text-sm text-navy-900">${esc(titulo)}</div>${detalle ? `<div class="text-xs text-slate-500 mt-0.5">${esc(detalle)}</div>` : ''}</div>`;
+  $('toasts').appendChild(el); lucide.createIcons();
+  setTimeout(() => { el.style.transition = 'opacity .3s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 4200);
+}
+
+/* =====================================================================
+   NAVEGACIÓN
+===================================================================== */
+const TABS = [[1, 'Identidad Única', 'Registro/Perfil', 'user-round'], [2, 'Catálogo y Reserva Inteligente', '', 'calendar-days'], [3, 'Tótem Recepción', 'Check-in Anti-Fantasmas', 'tablet'], [4, 'Panel Admin Municipal', 'KPIs & NoSQL', 'layout-dashboard']];
+function renderTabs() {
+  const pend = state.reservas.filter((r) => r.estado === 'pendiente_checkin').length;
+  $('tabs').innerHTML = TABS.map(([n, t, s, ic]) => {
+    const on = state.vista === n;
+    return `<button role="tab" aria-selected="${on}" onclick="irA(${n})" class="group shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-3 text-sm font-medium border-b-[3px] transition whitespace-nowrap ${on ? 'border-provi-400 text-white' : 'border-transparent text-navy-100/70 hover:text-white hover:border-white/30'}">
+      <i data-lucide="${ic}" class="w-4 h-4 ${on ? 'text-provi-300' : ''}"></i><span>${n}. ${t}${s ? ` <span class="hidden xl:inline font-normal opacity-70">(${s})</span>` : ''}</span>
+      ${n === 3 && pend ? `<span class="tabular text-[11px] font-bold bg-amber-400 text-navy-950 rounded-full px-1.5 min-w-[20px] text-center">${pend}</span>` : ''}</button>`;
+  }).join('');
+}
+function irA(n) {
+  state.vista = n;
+  [1, 2, 3, 4].forEach((i) => $('view-' + i).classList.toggle('hidden', i !== n));
+  renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* =====================================================================
+   VISTA 1 · IDENTIDAD
+===================================================================== */
+const F = () => ({ rut: $('fRut').value.trim(), nombre: $('fNombre').value.trim(), correo: $('fCorreo').value.trim(), tipo: $('fTipo').value, rubro: $('fRubro').value, comuna: $('fComuna').value });
+function validarForm(mostrar = true) {
+  const f = F(), v = { rut: rutValid(f.rut), nombre: f.nombre.split(/\s+/).filter(Boolean).length >= 2, correo: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(f.correo), tipo: !!f.tipo, rubro: !!f.rubro, comuna: !!f.comuna };
+  if (mostrar) {
+    const marca = (inp, msg, ok, vacio, txtOk, txtBad) => {
+      inp.classList.remove('border-emerald-500', 'border-rose-400', 'border-slate-300');
+      inp.classList.add(vacio ? 'border-slate-300' : ok ? 'border-emerald-500' : 'border-rose-400');
+      msg.className = 'text-xs mt-1 ' + (vacio ? 'text-slate-400' : ok ? 'text-emerald-600' : 'text-rose-600');
+      msg.innerHTML = vacio ? msg.dataset.def || '&nbsp;' : ok ? txtOk : txtBad;
+    };
+    const mR = $('fRutMsg'); mR.dataset.def = mR.dataset.def || mR.innerHTML;
+    marca($('fRut'), mR, v.rut, !f.rut, 'RUT válido · dígito verificador correcto', rutClean(f.rut).length < 8 ? 'RUT incompleto' : 'RUT inválido: el dígito verificador no coincide');
+    $('fRutIcon').innerHTML = !f.rut ? '' : `<i data-lucide="${v.rut ? 'circle-check' : 'circle-x'}" class="w-5 h-5 ${v.rut ? 'text-emerald-500' : 'text-rose-500'}"></i>`;
+    marca($('fNombre'), $('fNombreMsg'), v.nombre, !f.nombre, 'Nombre completo ✓', 'Ingresa nombre y apellido');
+    marca($('fCorreo'), $('fCorreoMsg'), v.correo, !f.correo, 'Correo válido ✓', 'Formato de correo inválido');
+  }
+  const ok = Object.values(v).every(Boolean);
+  $('btnReg').disabled = !ok;
+  $('regHint').textContent = state.user ? 'Identidad verificada. Los cambios de perfil se guardan al instante.' : ok ? 'Todo listo para crear tu credencial.' : 'Completa todos los campos para continuar.';
+  return ok;
+}
+function onFormInput(e) {
+  if (e && e.target.id === 'fRut' && !state.user) $('fRut').value = rutFormat($('fRut').value);
+  const ok = validarForm();
+  if (state.user && ok) { Object.assign(state.user, F(), { rut: state.user.rut, actualizado_en: new Date().toISOString() }); state.lastOp = `db.usuarios.updateOne({ _id: "${state.user.rut}" }, { $set: perfil })`; }
+  renderCredencial(); renderAdmin(); lucide.createIcons();
+}
+function autofill() {
+  if (!state.user) $('fRut').value = '12.345.678-5';
+  $('fNombre').value = 'Camila Fuentes Rojas'; $('fCorreo').value = 'camila.fuentes@ejemplo.cl';
+  $('fTipo').value = 'Emprendedor'; $('fRubro').value = 'Tecnología y Software'; $('fComuna').value = 'Providencia';
+  onFormInput();
+}
+function registrar(ev) {
+  ev.preventDefault();
+  if (!validarForm()) return;
+  if (state.user) { toast('Perfil actualizado', 'Tu credencial ya refleja los cambios.'); return; }
+  state.user = { ...F(), rut: rutFormat($('fRut').value), verificado: true, creado_en: new Date().toISOString() };
+  state.lastOp = `db.usuarios.insertOne({ _id: "${state.user.rut}", ... })`;
+  $('fRut').readOnly = true; $('fRut').classList.add('bg-slate-50', 'text-slate-500');
+  $('btnRegTxt').textContent = 'Identidad creada · Guardar cambios';
+  toast('Identidad Única creada', 'Credencial digital con QR generada. No volverás a llenar formularios.');
+  validarForm(); renderAll();
+  const c = $('credCard'); if (c) c.classList.add('flash');
+}
+
+function qrSVG(semilla) {
+  const N = 25; let s = Math.floor(hash(semilla || 'provitech') * 2147483647) || 1;
+  const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  const enFinder = (x, y) => (x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8);
+  let rects = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!enFinder(x, y) && rnd() > 0.52) rects += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  return `<svg viewBox="-1 -1 ${N + 2} ${N + 2}" class="w-full h-full" shape-rendering="crispEdges" fill="#0A1F44" role="img" aria-label="Código QR simulado"><rect x="-1" y="-1" width="${N + 2}" height="${N + 2}" fill="#fff"/>${rects}${finder(0, 0)}${finder(N - 7, 0)}${finder(0, N - 7)}</svg>`;
+}
+
+function renderCredencial() {
+  const f = state.user ? { ...state.user } : F(), ver = !!state.user;
+  const rutOk = rutValid(f.rut);
+  $('credencial').innerHTML = `
+  <div id="credCard" class="rounded-2xl overflow-hidden shadow-card bg-gradient-to-br from-navy-900 via-navy-800 to-provi-700 text-white">
+    <div class="px-5 pt-5 flex items-start justify-between gap-3">
+      <div><div class="text-[11px] uppercase tracking-[.14em] text-provi-300 font-semibold">Credencial Digital</div><div class="font-bold text-lg leading-tight">Hub Providencia</div></div>
+      <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold rounded-full px-2.5 py-1 border ${ver ? 'bg-emerald-400/20 text-emerald-200 border-emerald-300/40' : 'bg-white/10 text-navy-100 border-white/20'}">
+        <i data-lucide="${ver ? 'badge-check' : 'circle-dashed'}" class="w-3.5 h-3.5"></i>${ver ? 'Usuario Verificado' : 'Pendiente de registro'}</span>
+    </div>
+    <div class="px-5 py-5 flex items-center gap-4">
+      <div class="w-28 h-28 shrink-0 rounded-xl bg-white p-1.5 ${rutOk ? '' : 'opacity-30'}">${qrSVG(rutOk ? rutClean(f.rut) : '')}</div>
+      <div class="min-w-0">
+        <div class="font-bold text-lg leading-tight break-words">${esc(f.nombre) || '<span class="opacity-40">Nombre completo</span>'}</div>
+        <div class="tabular text-provi-300 font-semibold mt-0.5">${esc(f.rut) || '<span class="opacity-40">RUT</span>'}</div>
+        <div class="text-xs text-navy-100/80 mt-2 truncate">${esc(f.correo) || '<span class="opacity-40">correo@…</span>'}</div>
+        <div class="flex flex-wrap gap-1.5 mt-2">
+          ${[f.tipo, f.rubro, f.comuna].filter(Boolean).map((t) => `<span class="text-[11px] bg-white/10 border border-white/15 rounded-full px-2 py-0.5">${esc(t)}</span>`).join('') || '<span class="text-[11px] opacity-40">Tipo · Rubro · Comuna</span>'}
+        </div>
+      </div>
+    </div>
+    <div class="px-5 py-2.5 bg-black/20 text-[11px] text-navy-100/80 flex items-center justify-between gap-2">
+      <span class="flex items-center gap-1.5"><i data-lucide="qr-code" class="w-3.5 h-3.5"></i> QR personal para check-in en tótem</span>
+      <span class="font-mono">${rutOk ? 'ID ' + rutClean(f.rut).slice(-6) : '— — —'}</span>
+    </div>
+  </div>`;
+  const mias = state.reservas.filter((r) => r.mine && ACTIVOS.includes(r.estado));
+  $('misReservas').innerHTML = `
+    <div class="flex items-center justify-between mb-3"><h3 class="font-semibold text-navy-900 flex items-center gap-2"><i data-lucide="calendar-check" class="w-5 h-5 text-provi-600"></i> Mis reservas activas</h3><span class="tabular text-xs font-bold bg-navy-50 text-navy-800 rounded-full px-2 py-0.5">${mias.length}</span></div>
+    ${mias.length ? `<ul class="space-y-2.5">${mias.map((r) => { const e = ESTADO_UI[r.estado]; return `
+      <li class="rounded-xl border border-slate-200 p-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0"><div class="font-semibold text-sm text-navy-900 truncate">${esc(r.espacio_nombre)}</div>
+          <div class="text-xs text-slate-500 tabular">${r.fecha === HOY ? 'Hoy' : fechaCorta(r.fecha)} · ${r.slot === 'DIA' ? 'Pase diario' : r.bloque.inicio + '–' + r.bloque.fin}</div></div>
+          <span class="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2 py-0.5 ${e.cls}"><i data-lucide="${e.icon}" class="w-3 h-3"></i>${r.estado === 'pendiente_checkin' ? `Check-in <span class="tabular" data-timer="${r._id}">${fmtTimer(r.deadline - Date.now())}</span>` : e.txt}</span>
+        </div>
+        ${r.estado !== 'en_uso' ? `<button onclick="cancelar('${r._id}')" class="mt-2.5 w-full text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-100 rounded-lg py-2 flex items-center justify-center gap-1.5 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i> Cancelar Reserva en 1 clic</button>` : ''}
+      </li>`; }).join('')}</ul>`
+    : `<div class="text-sm text-slate-500 rounded-xl bg-slate-50 border border-dashed border-slate-200 p-4 text-center">Aún no tienes reservas.<br><button onclick="irA(2)" class="mt-1 font-semibold text-provi-700 hover:underline">Ir al catálogo →</button></div>`}`;
+}
+const fechaCorta = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' }); };
+
+function cancelar(id) {
+  const r = getRes(id); if (!r) return;
+  r.estado = 'cancelada'; r.deadline = null; r.eventos.push({ tipo: 'cancelada_por_usuario', ts: new Date().toISOString() });
+  state.lastOp = `db.reservas_trazabilidad.updateOne({ _id: "${id}" }, { $set: { estado: "cancelada" } })`;
+  if (state.totemSel === id) state.totemSel = null;
+  toast('Reserva cancelada', `${r.espacio_nombre} · el cupo volvió a estar disponible.`, 'info');
+  renderAll();
+}
+
+/* =====================================================================
+   VISTA 2 · CATÁLOGO Y AGENDA
+===================================================================== */
+function unidadActual() { const e = ESPACIOS.find((x) => x.id === state.espacioSel); return e.unidades.length > 1 ? state.subSel[e.id] : e.unidades[0].id; }
+function selEspacio(id) { state.espacioSel = id; if (id !== 'salas') state.fechaSel = HOY; renderCatalogo(); lucide.createIcons(); }
+function selSub(id) { state.subSel[state.espacioSel] = id; renderCatalogo(); lucide.createIcons(); }
+function selFecha(k) { state.fechaSel = k; renderCatalogo(); lucide.createIcons(); }
+function selCupo(c) { state.cupo3d = c; renderCatalogo(); lucide.createIcons(); }
+
+function renderCatalogo() {
+  $('espacios').innerHTML = ESPACIOS.map((e) => {
+    const on = e.id === state.espacioSel;
+    return `<button onclick="selEspacio('${e.id}')" aria-pressed="${on}" class="text-left rounded-2xl border-2 p-4 transition bg-white shadow-card hover:-translate-y-0.5 ${on ? 'border-provi-500 ring-4 ring-provi-100' : 'border-transparent hover:border-slate-200'}">
+      <div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl grid place-items-center ${on ? 'bg-navy-800 text-white' : 'bg-navy-50 text-navy-800'}"><i data-lucide="${e.icon}" class="w-5 h-5"></i></div>
+      <div class="min-w-0"><div class="font-semibold text-navy-900 leading-tight">${e.nombre}</div>${e.sub ? `<div class="text-xs text-slate-500">${e.sub}</div>` : ''}</div></div>
+      <p class="text-sm text-slate-500 mt-3">${e.desc}</p>
+      <div class="mt-3 inline-flex items-start gap-1.5 text-xs font-semibold rounded-lg px-2.5 py-1.5 ${on ? 'bg-provi-50 text-provi-700 border border-provi-100' : 'bg-slate-50 text-slate-600 border border-slate-200'}"><i data-lucide="scale" class="w-3.5 h-3.5 shrink-0 mt-px"></i><span>${e.badge}</span></div>
+    </button>`;
+  }).join('');
+
+  const e = ESPACIOS.find((x) => x.id === state.espacioSel), uid = unidadActual(), u = UNIDAD[uid], fecha = state.fechaSel;
+  const seg = (items, sel, fn) => `<div class="inline-flex rounded-xl bg-slate-100 p-1">${items.map(([id, txt]) => `<button onclick="${fn}('${id}')" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition ${sel === id ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500 hover:text-navy-900'}">${txt}</button>`).join('')}</div>`;
+  let controles = '';
+  if (e.unidades.length > 1) controles += seg(e.unidades.map((x) => [x.id, x.nombre + (x.aforo ? ` · ${x.aforo}` : '')]), uid, 'selSub');
+  if (e.id === 'imp3d') controles += seg([['corto', 'Cupo corto · 1-2 h'], ['largo', 'Cupo largo · 3-5 h']], state.cupo3d, 'selCupo');
+
+  let fechas = '';
+  if (e.id === 'salas') {
+    const dias = [...Array(8)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() + i); return d; });
+    fechas = `<div class="mt-4"><div class="text-xs font-medium text-slate-500 mb-2 flex items-center gap-1.5"><i data-lucide="calendar-range" class="w-3.5 h-3.5"></i> Ventana de reserva: hoy + 7 días (regla de anticipación máxima)</div>
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">${dias.map((d, i) => { const k = dateKey(d), on = k === fecha; return `<button onclick="selFecha('${k}')" class="shrink-0 w-16 rounded-xl border py-2 text-center transition ${on ? 'bg-navy-800 border-navy-800 text-white' : 'bg-white border-slate-200 text-slate-600 hover:border-provi-400'}"><div class="text-[11px] uppercase font-medium opacity-80">${i === 0 ? 'Hoy' : d.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', '')}</div><div class="text-lg font-bold tabular leading-tight">${d.getDate()}</div></button>`; }).join('')}
+      <div class="shrink-0 w-16 rounded-xl border border-dashed border-slate-200 py-2 text-center text-slate-300" title="Fuera de la ventana de 7 días"><i data-lucide="lock" class="w-4 h-4 mx-auto mt-1"></i><div class="text-[10px] mt-1">+7 días</div></div></div></div>`;
+  }
+
+  let cuerpo;
+  if (e.id === 'cowork') {
+    const c = cuposPase(uid), mia = state.reservas.find((r) => r.mine && r.espacio_id === uid && r.fecha === HOY && ACTIVOS.includes(r.estado));
+    const pct = Math.round((c.usados / c.total) * 100);
+    cuerpo = `<div class="mt-5 grid md:grid-cols-5 gap-5 items-center">
+      <div class="md:col-span-3"><div class="flex items-end justify-between"><div><div class="text-sm text-slate-500">Aforo de hoy · ${u.nombre}</div><div class="text-3xl font-bold text-navy-900 tabular">${c.libres} <span class="text-base font-medium text-slate-500">cupos libres de ${c.total}</span></div></div><div class="text-sm font-semibold text-slate-500 tabular">${pct}% ocupado</div></div>
+        <div class="mt-3 h-3 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-provi-600 transition-all" style="width:${pct}%"></div></div>
+        <p class="text-xs text-slate-500 mt-3 flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5"></i> Jornada 09:00–18:00 · entrada y salida libre · check-in en tótem al llegar.</p></div>
+      <div class="md:col-span-2">${mia ? `<div class="rounded-xl border-2 border-provi-500 bg-provi-50 p-4 text-center"><div class="font-semibold text-provi-700 flex items-center justify-center gap-1.5"><i data-lucide="ticket-check" class="w-5 h-5"></i> Ya tienes tu Pase Diario</div><div class="text-xs text-slate-600 mt-1">${ESTADO_UI[mia.estado].txt}</div></div>`
+        : `<button onclick="reservar('${uid}','DIA')" ${c.libres ? '' : 'disabled'} class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold py-4 flex items-center justify-center gap-2 transition"><i data-lucide="ticket" class="w-5 h-5"></i> Solicitar Pase Diario</button>`}</div></div>`;
+  } else {
+    const slots = slotsDe(uid);
+    const ui = {
+      disponible: ['bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100 hover:border-emerald-500 cursor-pointer', 'circle-plus', 'Disponible'],
+      ocupado: ['bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed', 'lock', 'Ocupado'],
+      pendiente: ['bg-amber-50 border-amber-300 text-amber-800 cursor-not-allowed', 'hourglass', 'En espera de Check-in'],
+      mine: ['bg-provi-50 border-provi-500 text-provi-700 ring-2 ring-provi-300 cursor-default', 'user-check', 'Tu reserva'],
+      na: ['bg-white border-dashed border-slate-200 text-slate-300 cursor-not-allowed', 'ban', 'No aplica a este cupo']
+    };
+    cuerpo = `<div class="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-slate-600">
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-400"></span>Disponible</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-300"></span>Ocupado</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span>En espera de Check-in</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-provi-500"></span>Tu reserva</span></div>
+      <div class="mt-3 grid grid-cols-2 sm:grid-cols-3 ${uid === 'laser' ? 'lg:grid-cols-6' : 'lg:grid-cols-5 xl:grid-cols-9'} gap-2.5">
+      ${slots.map((s) => {
+        let st = estadoSlot(uid, fecha, s);
+        const h = Number(s.slice(0, 2));
+        if (uid === 'imp3d' && st === 'disponible' && h > (state.cupo3d === 'largo' ? 13 : 16)) st = 'na';
+        const [cls, ic, txt] = ui[st];
+        const fin = uid === 'imp3d' ? 'config. 30-45 min' : '– ' + addMin(s, uid === 'laser' ? 30 : 60);
+        return `<button ${st === 'disponible' ? `onclick="reservar('${uid}','${s}')"` : 'disabled'} title="${txt}" class="rounded-xl border p-2.5 text-left transition ${cls}">
+          <div class="font-bold tabular text-[15px] leading-tight">${s} <span class="font-medium text-xs opacity-70">${fin}</span></div>
+          <div class="text-[11px] font-semibold mt-1 flex items-center gap-1"><i data-lucide="${ic}" class="w-3 h-3 shrink-0"></i><span class="truncate">${txt}</span></div></button>`;
+      }).join('')}</div>
+      ${uid === 'imp3d' ? `<p class="text-xs text-slate-500 mt-3 flex items-center gap-1.5"><i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i> Eliges la hora de inicio: solo debes estar presente 30-45 min para configurar. La impresión continúa sola (${state.cupo3d === 'largo' ? '3-5 h · último inicio 13:00' : '1-2 h · último inicio 16:00'}).</p>` : ''}`;
+  }
+
+  $('agenda').innerHTML = `<div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-5 sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 class="font-semibold text-navy-900 text-lg flex items-center gap-2"><i data-lucide="${e.icon}" class="w-5 h-5 text-provi-600"></i> ${e.nombre}${e.unidades.length > 1 ? ` · ${u.nombre}` : ''}</h2>
+      <div class="text-sm text-slate-500">${fecha === HOY ? 'Hoy' : fechaCorta(fecha)} · 09:00 a 18:00 · <span class="font-medium text-provi-700">${e.badge}</span></div></div>
+      <div class="flex flex-wrap gap-2">${controles}</div>
+    </div>${fechas}${cuerpo}</div>`;
+}
+
+function reservar(uid, slot) {
+  if (!state.user) { toast('Primero crea tu Identidad Única', 'Regístrate una vez y reserva sin formularios.', 'warn'); irA(1); return; }
+  const fecha = UNIDAD[uid].espacio.id === 'salas' ? state.fechaSel : HOY;
+  if (slot !== 'DIA' && estadoSlot(uid, fecha, slot) !== 'disponible') { toast('Bloque no disponible', '', 'warn'); return; }
+  const r = crearReserva({ rut: state.user.rut, nombre: state.user.nombre }, uid, slot, fecha, { cupo: state.cupo3d });
+  state.liberados.delete(keyDe(uid, fecha, slot));
+  state.totemSel = r.estado === 'pendiente_checkin' ? r._id : state.totemSel;
+  state.lastOp = `db.reservas_trazabilidad.insertOne({ _id: "${r._id}", estado: "${r.estado}" })`;
+  toast('¡Reserva confirmada!', `${r.espacio_nombre} · ${fecha === HOY ? 'hoy' : fechaCorta(fecha)} ${slot === 'DIA' ? '(pase diario)' : r.bloque.inicio} · ${fecha === HOY ? 'tienes 15 min de tolerancia para el check-in.' : 'agendada.'}`);
+  renderAll();
+}
+
+/* =====================================================================
+   VISTA 3 · TÓTEM
+===================================================================== */
+const listaTotem = () => state.reservas.filter((r) => r.fecha === HOY && r.estado !== 'cancelada' && r.estado !== 'agendada')
+  .sort((a, b) => (a.estado === 'pendiente_checkin' ? 0 : 1) - (b.estado === 'pendiente_checkin' ? 0 : 1) || (a.deadline ?? 0) - (b.deadline ?? 0));
+function selTotem(id) { state.totemSel = id; renderTotem(); lucide.createIcons(); }
+
+function renderTotem() {
+  const lista = listaTotem();
+  if (!getRes(state.totemSel) || getRes(state.totemSel).estado === 'cancelada') state.totemSel = null;
+  $('totemLista').innerHTML = lista.length ? lista.map((r) => {
+    const e = ESTADO_UI[r.estado], sel = r._id === state.totemSel, pen = r.estado === 'pendiente_checkin', rem = pen ? r.deadline - Date.now() : 0;
+    return `<div onclick="selTotem('${r._id}')" role="button" tabindex="0" class="rounded-xl border p-3 cursor-pointer transition ${sel ? 'border-provi-300 bg-white/10 ring-2 ring-provi-400/50' : 'border-white/10 bg-white/5 hover:bg-white/10'}">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0"><div class="font-semibold truncate flex items-center gap-1.5">${esc(r.usuario_nombre)}${r.mine ? '<span class="text-[10px] font-bold uppercase bg-provi-400 text-navy-950 rounded px-1.5 py-px">Tú</span>' : ''}</div>
+          <div class="text-xs text-navy-100/70 tabular truncate">${rutMask(r.usuario_rut)} · ${esc(r.espacio_nombre)} · ${r.slot === 'DIA' ? 'Pase diario' : r.bloque.inicio}</div></div>
+        ${pen ? `<div class="shrink-0 text-right"><div class="text-2xl font-bold tabular leading-none ${rem < 3 * 60000 ? 'text-rose-300' : 'text-amber-200'}" data-timer="${r._id}">${fmtTimer(rem)}</div><div class="text-[10px] uppercase tracking-wide text-navy-100/60 mt-0.5">restante</div></div>` : ''}
+      </div>
+      <div class="mt-2 flex items-center gap-2">
+        <span class="inline-flex items-center gap-1 text-[11px] font-semibold border rounded-full px-2 py-0.5 ${e.dark}"><i data-lucide="${e.icon}" class="w-3 h-3"></i>${e.txt}</span>
+        ${pen ? `<div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden"><div data-bar="${r._id}" class="h-full rounded-full ${rem < 3 * 60000 ? 'bg-rose-400' : 'bg-amber-300'}" style="width:${Math.max(0, (rem / TOLERANCIA_MS) * 100)}%"></div></div>` : ''}
+      </div></div>`;
+  }).join('') : '<div class="text-sm text-navy-100/60 rounded-xl border border-dashed border-white/15 p-5 text-center">Sin reservas en el bloque actual.</div>';
+
+  const m = state.totemMsg;
+  $('totemMsg').innerHTML = m ? `<div class="rounded-2xl border p-4 flex gap-3 items-start ${m.tipo === 'ok' ? 'bg-emerald-400/10 border-emerald-300/40' : m.tipo === 'bad' ? 'bg-rose-500/15 border-rose-300/40' : 'bg-white/5 border-white/15'}"><i data-lucide="${m.tipo === 'ok' ? 'user-check' : m.tipo === 'bad' ? 'ghost' : 'info'}" class="w-6 h-6 shrink-0 ${m.tipo === 'ok' ? 'text-emerald-300' : m.tipo === 'bad' ? 'text-rose-300' : 'text-provi-300'}"></i><div><div class="font-semibold">${esc(m.t)}</div><div class="text-sm text-navy-100/80">${esc(m.d)}</div></div></div>` : '';
+}
+
+function identificar() {
+  const v = $('tRut').value;
+  if (!rutValid(v)) { state.totemMsg = { tipo: 'info', t: 'RUT inválido', d: 'Revisa el número y el dígito verificador.' }; renderTotem(); lucide.createIcons(); return; }
+  const rut = rutFormat(v); $('tRut').value = rut;
+  const pend = state.reservas.filter((r) => r.usuario_rut === rut && r.estado === 'pendiente_checkin' && r.fecha === HOY);
+  if (pend.length) { state.totemSel = pend[0]._id; state.totemMsg = { tipo: 'ok', t: `Hola, ${pend[0].usuario_nombre.split(' ')[0]}`, d: `Tienes ${pend.length} reserva${pend.length > 1 ? 's' : ''} en espera: ${pend[0].espacio_nombre}. Confirma tu check-in.` }; }
+  else state.totemMsg = { tipo: 'info', t: 'Sin reservas en espera', d: 'No encontramos reservas pendientes de check-in para este RUT hoy.' };
+  renderTotem(); lucide.createIcons();
+}
+function simularQR() {
+  const mia = state.reservas.find((r) => r.mine && r.estado === 'pendiente_checkin' && r.fecha === HOY);
+  const objetivo = mia || getRes(state.totemSel)?.estado === 'pendiente_checkin' && getRes(state.totemSel) || listaTotem().find((r) => r.estado === 'pendiente_checkin');
+  const rut = objetivo ? objetivo.usuario_rut : state.user?.rut;
+  if (!rut) { toast('No hay credenciales para escanear', 'Crea tu Identidad Única en la vista 1.', 'warn'); return; }
+  const z = $('qrZone');
+  z.insertAdjacentHTML('beforeend', '<span id="scanL" class="scanline absolute left-1 right-1 h-0.5 bg-provi-300 shadow-[0_0_10px_2px_rgba(95,214,227,.8)]"></span>');
+  setTimeout(() => { $('scanL')?.remove(); $('tRut').value = rut; identificar(); }, 900);
+}
+function objetivoDemo() {
+  let r = getRes(state.totemSel);
+  if (!r || r.estado !== 'pendiente_checkin') r = listaTotem().find((x) => x.estado === 'pendiente_checkin');
+  if (!r) toast('No hay reservas en espera', 'Crea una reserva para hoy en la vista 2.', 'warn');
+  return r;
+}
+function demoConfirmar() { const r = objetivoDemo(); if (r) confirmarCheckin(r._id); }
+function demoExpirar() { const r = objetivoDemo(); if (r) liberarNoShow(r._id, false); }
+
+function confirmarCheckin(id) {
+  const r = getRes(id); if (!r || r.estado !== 'pendiente_checkin') return;
+  const ts = new Date().toISOString();
+  r.estado = 'en_uso'; r.deadline = null; r.check_in.confirmado_en = ts; r.check_in.metodo = 'totem_rut_qr';
+  r.eventos.push({ tipo: 'check_in_confirmado', ts });
+  state.live.real[UNIDAD[r.espacio_id].cat]++; state.totemSel = id;
+  state.lastOp = `db.reservas_trazabilidad.updateOne({ _id: "${id}" }, { $set: { estado: "en_uso" }, $push: { eventos } })`;
+  state.totemMsg = { tipo: 'ok', t: `Check-in confirmado · ${r.usuario_nombre}`, d: `${r.espacio_nombre}: estado “En Uso (Confirmado)”. ¡Buen trabajo!` };
+  toast('Check-in confirmado', `${r.usuario_nombre} · ${r.espacio_nombre} → En Uso`);
+  renderAll();
+}
+function liberarNoShow(id, auto) {
+  const r = getRes(id); if (!r || r.estado !== 'pendiente_checkin') return;
+  const ts = new Date().toISOString();
+  r.estado = 'liberada_no_show'; r.deadline = null;
+  r.eventos.push({ tipo: 'tolerancia_expirada', ts }, { tipo: 'bloque_liberado_automaticamente', ts });
+  state.liberados.add(keyDe(r.espacio_id, r.fecha, r.slot));
+  state.live.ghost[UNIDAD[r.espacio_id].cat]++; state.totemSel = id;
+  state.lastOp = `db.reservas_trazabilidad.updateOne({ _id: "${id}" }, { $set: { estado: "liberada_no_show" } })  // +1 bloque recuperado`;
+  state.totemMsg = { tipo: 'bad', t: 'Reserva fantasma detectada', d: `${r.espacio_nombre} ${r.slot === 'DIA' ? '' : r.bloque.inicio} de ${r.usuario_nombre}: liberada y disponible otra vez en el catálogo.` };
+  toast('Liberada por Inasistencia (No-Show)', `${r.espacio_nombre}${r.slot === 'DIA' ? '' : ' ' + r.bloque.inicio} volvió al catálogo${auto ? ' (expiración automática)' : ''} · +1 bloque recuperado`, 'bad');
+  renderAll();
+}
+
+/* =====================================================================
+   VISTA 4 · ADMIN
+===================================================================== */
+let chEspacios, chHoras;
+const C_REAL = '#0891B2', C_GHOST = '#E2603A';
+function metricas() {
+  const real = BASE.real.map((v, i) => v + state.live.real[i]), ghost = BASE.ghost.map((v, i) => v + state.live.ghost[i]);
+  const tr = real.reduce((a, b) => a + b, 0), tg = ghost.reduce((a, b) => a + b, 0);
+  const horas = [...BASE.horas];
+  state.reservas.filter((r) => !r.seed).forEach((r) => { const i = Number(r.bloque.inicio.slice(0, 2)) - 9; if (i >= 0 && i < horas.length) horas[i]++; });
+  return { real, ghost, tr, tg, ocup: (tr / BASE.ofertados) * 100, noshow: (tg / (tr + tg)) * 100, horas };
+}
+function renderAdmin() {
+  const m = metricas(), pend = state.reservas.filter((r) => r.estado === 'pendiente_checkin').length;
+  const kpi = (ic, col, tit, val, sub) => `<div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-4 sm:p-5"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl grid place-items-center ${col}"><i data-lucide="${ic}" class="w-[18px] h-[18px]"></i></div><div class="text-xs sm:text-[13px] font-medium text-slate-500 leading-tight">${tit}</div></div><div class="mt-3 text-3xl sm:text-4xl font-extrabold text-navy-900 tabular tracking-tight">${val}</div><div class="text-xs text-slate-500 mt-1">${sub}</div></div>`;
+  $('kpis').innerHTML =
+    kpi('trending-up', 'bg-provi-50 text-provi-700', 'Tasa de Ocupación Efectiva', m.ocup.toFixed(1).replace('.', ',') + '%', `${m.tr} de ${BASE.ofertados} bloques ofertados con check-in`) +
+    kpi('user-x', 'bg-orange-50 text-orange-700', 'Tasa de Inasistencias / No-Shows', m.noshow.toFixed(1).replace('.', ',') + '%', `${m.tg} no-shows de ${m.tr + m.tg} reservas · ${pend} en espera ahora`) +
+    kpi('recycle', 'bg-emerald-50 text-emerald-700', 'Bloques Recuperados por Check-in Automático', m.tg, `${state.live.ghost.reduce((a, b) => a + b, 0)} en esta sesión · liberados a los 15 min`) +
+    kpi('piggy-bank', 'bg-navy-50 text-navy-800', 'Total Ahorro en Licencias', '$0 CLP', 'Costo de licenciamiento · 100% Open Source');
+
+  if (state.vista === 4 && window.Chart) {
+    if (!chEspacios) crearCharts(m);
+    chEspacios.data.datasets[0].data = m.real; chEspacios.data.datasets[1].data = m.ghost; chEspacios.update();
+    chHoras.data.datasets[0].data = m.horas; chHoras.update();
+  }
+
+  const cols = colecciones();
+  $('jsonTabs').innerHTML = Object.keys(cols).map((k) => `<button onclick="selJson('${k}')" class="shrink-0 font-mono text-xs px-3 py-1.5 rounded-lg transition ${state.jsonTab === k ? 'bg-provi-500 text-navy-950 font-semibold' : 'text-navy-100/70 hover:bg-white/10'}">${k} <span class="opacity-70">(${cols[k].length})</span></button>`).join('');
+  $('lastOp').innerHTML = `<span class="text-emerald-300">›</span> ${esc(state.lastOp)}`;
+  const html = jsonHTML(`// hub_providencia.${state.jsonTab}\n` + JSON.stringify(cols[state.jsonTab], null, 2));
+  if ($('jsonView').innerHTML !== html) $('jsonView').innerHTML = html;
+}
+function selJson(k) { state.jsonTab = k; renderAdmin(); $('jsonView').scrollTop = 0; }
+
+function colecciones() {
+  const u = state.user;
+  const usuarios = [
+    ...(u ? [{ _id: u.rut, nombre: u.nombre, correo: u.correo, tipo_usuario: u.tipo, rubro: u.rubro, comuna: u.comuna, verificado: true, qr_token: 'qr_' + rutClean(u.rut).slice(-6), creado_en: u.creado_en, reservas_activas: state.reservas.filter((r) => r.mine && ACTIVOS.includes(r.estado)).map((r) => r._id) }] : []),
+    ...state.reservas.filter((r) => r.seed).map((r, i) => ({ _id: r.usuario_rut, nombre: r.usuario_nombre, tipo_usuario: ['Emprendedor', 'Estudiante', 'Vecino', 'Emprendedor'][i % 4], rubro: ['Diseño y Fabricación Digital', 'Educación', 'Servicios Profesionales', 'Comercio y Retail'][i % 4], comuna: 'Providencia', verificado: true }))
+  ];
+  const libresHoy = (id) => id === 'cowork' || id === 'gamer' ? cuposPase(id).libres : slotsDe(id).filter((s) => estadoSlot(id, HOY, s) === 'disponible').length;
+  const reglas = {
+    imp3d: { tipo_agenda: 'cupos', cupos: [{ id: 'corto', duracion_h: [1, 2] }, { id: 'largo', duracion_h: [3, 5] }], presencial_requerido_min: [30, 45] },
+    laser: { tipo_agenda: 'bloque_rigido', duracion_min: 30, extensible: false },
+    sala1: { tipo_agenda: 'bloque', duracion_min: 60, aforo: 5, anticipacion_max_dias: 7 },
+    sala4: { tipo_agenda: 'bloque', duracion_min: 60, aforo: 15, anticipacion_max_dias: 7 },
+    cowork: { tipo_agenda: 'pase_diario', uso: 'libre', cupos_dia: 40 },
+    gamer: { tipo_agenda: 'pase_diario', uso: 'libre', cupos_dia: 12 }
+  };
+  const espacios = Object.keys(reglas).map((id) => ({ _id: id, nombre: UNIDAD[id].espacio.unidades.length > 1 ? UNIDAD[id].nombre : UNIDAD[id].espacio.nombre, horario: { apertura: '09:00', cierre: '18:00' }, reglas: reglas[id], check_in: { tolerancia_min: 15, liberacion_automatica: true }, disponibilidad_hoy: { libres: libresHoy(id), en_espera_checkin: state.reservas.filter((r) => r.espacio_id === id && r.estado === 'pendiente_checkin').length } }));
+  return { usuarios, espacios_reglas: espacios, reservas_trazabilidad: [...state.reservas].reverse().map(docReserva) };
+}
+function jsonHTML(txt) {
+  return esc(txt).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\b\d+(?:\.\d+)?\b)/g, (m, str, colon, bool, nul, num) =>
+      str ? (colon ? `<span class="json-key">${str}</span>${colon}` : `<span class="json-str">${str}</span>`) : bool ? `<span class="json-bool">${bool}</span>` : nul ? `<span class="json-null">${nul}</span>` : `<span class="json-num">${num}</span>`)
+    .replace(/^(\/\/.*)$/m, '<span class="json-null">$1</span>');
+}
+
+function crearCharts(m) {
+  Chart.defaults.font.family = 'Inter, system-ui, sans-serif'; Chart.defaults.color = '#64748B';
+  const grid = { color: '#EEF2F6', drawTicks: false }, tip = { backgroundColor: '#0A1F44', padding: 10, cornerRadius: 8, titleFont: { weight: '600' }, boxPadding: 4 };
+  chEspacios = new Chart($('chEspacios'), {
+    type: 'bar',
+    data: { labels: CATS.map((c) => (c.length > 14 ? c.split(' y ') .join(' y\n').split('\n') : c)), datasets: [
+      { label: 'Ocupación real (check-in confirmado)', data: m.real, backgroundColor: C_REAL, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 26, borderColor: '#fff', borderWidth: { left: 1, right: 1 } },
+      { label: 'Reservas fantasma (no-show)', data: m.ghost, backgroundColor: C_GHOST, borderRadius: 4, borderSkipped: 'bottom', maxBarThickness: 26, borderColor: '#fff', borderWidth: { left: 1, right: 1 } }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, padding: 16, color: '#334155' } }, tooltip: tip },
+      scales: { x: { grid: { display: false }, border: { color: '#CBD5E1' } }, y: { beginAtZero: true, grid, border: { display: false }, ticks: { padding: 8 }, title: { display: true, text: 'Bloques (semana)' } } } }
+  });
+  chHoras = new Chart($('chHoras'), {
+    type: 'line',
+    data: { labels: HORAS, datasets: [{ label: 'Reservas', data: m.horas, borderColor: C_REAL, borderWidth: 2, tension: 0.35, fill: true, backgroundColor: 'rgba(8,145,178,.10)', pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: C_REAL, pointBorderColor: '#fff', pointBorderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, tooltip: { ...tip, callbacks: { title: (i) => `${i[0].label} hrs`, label: (i) => ` ${i.parsed.y} reservas` } } },
+      scales: { x: { grid: { display: false }, border: { color: '#CBD5E1' } }, y: { beginAtZero: true, grid, border: { display: false }, ticks: { padding: 8 }, title: { display: true, text: 'Reservas iniciadas' } } } }
+  });
+}
+
+/* =====================================================================
+   CICLO DE RENDER + RELOJ
+===================================================================== */
+function renderAll() { renderTabs(); renderCredencial(); renderCatalogo(); renderTotem(); renderAdmin(); lucide.createIcons(); }
+function tick() {
+  const now = Date.now(), d = new Date();
+  $('reloj').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  state.reservas.forEach((r) => {
+    if (r.estado !== 'pendiente_checkin') return;
+    const rem = r.deadline - now;
+    if (rem <= 0) return liberarNoShow(r._id, true);
+    document.querySelectorAll(`[data-timer="${r._id}"]`).forEach((el) => (el.textContent = fmtTimer(rem)));
+    document.querySelectorAll(`[data-bar="${r._id}"]`).forEach((el) => (el.style.width = (rem / TOLERANCIA_MS) * 100 + '%'));
+  });
+}
+function resetDemo() {
+  initState();
+  $('regForm').reset(); $('fRut').readOnly = false; $('fRut').classList.remove('bg-slate-50', 'text-slate-500');
+  $('btnRegTxt').textContent = 'Crear mi Identidad Única'; $('tRut').value = '';
+  validarForm(); irA(1); toast('Demo reiniciada', 'Estado inicial restaurado.', 'info');
+}
+
+initState();
+$('regForm').addEventListener('input', onFormInput);
+$('regForm').addEventListener('change', onFormInput);
+$('tRut').addEventListener('input', (e) => (e.target.value = rutFormat(e.target.value)));
+validarForm(); renderAll(); tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
