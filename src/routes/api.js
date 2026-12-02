@@ -241,8 +241,35 @@ function createApiRouter(io) {
   }
 
   /* =====================================================================
-     1. CONFIGURACIÓN GENERAL Y RELOJ DEL SERVIDOR
+     1. SALUD DEL SERVIDOR (KEEP-ALIVE) Y CONFIGURACIÓN GENERAL
   ===================================================================== */
+  router.get('/health', (req, res) => {
+    res.json({
+      ok: true,
+      status: 'alive',
+      uptimeSec: Math.round(process.uptime()),
+      serverTime: Date.now()
+    });
+  });
+
+  // Genera QR en vivo de la URL del Portal Web (útil en Tótem y Admin para inspectores y vecinos)
+  router.get('/qr-portal', async (req, res) => {
+    try {
+      const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+      const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
+      const portalUrl = `${proto}://${host}/`;
+      const qr = await buildQrAssets(portalUrl);
+      res.json({
+        ok: true,
+        url: portalUrl,
+        qr_svg: qr.svg,
+        qr_data_url: qr.dataUrl
+      });
+    } catch (err) {
+      res.status(500).json({ ok: false, error: 'No se pudo generar QR del portal.' });
+    }
+  });
+
   router.get('/config', async (req, res) => {
     const smtp = await getSmtpPublicStatus();
     res.json({
@@ -1901,14 +1928,18 @@ function createApiRouter(io) {
       const mesActualObj = mensuales[mensuales.length - 1] || { total: 0, salas: 0, cowork: 0 };
 
       // Sanitizar usuarios para Admin / Inspector NoSQL
-      const usuariosSanitizados = usuarios.map((u) => ({
-        ...sanitizeUser(u),
-        reservas_30d: reservas.filter((r) => r.usuario_rut === u.rut).length,
-        reservas_activas: reservas
-          .filter((r) => r.usuario_rut === u.rut && ESTADOS_ACTIVOS.includes(r.estado))
-          .map((r) => r._id),
-        en_cowork_ahora: visitasCoworkActivas.some((v) => v.usuario_rut === u.rut)
-      }));
+      const usuariosSanitizados = usuarios.map((u) => {
+        const resEnUso = reservasHoy.find((r) => r.usuario_rut === u.rut && r.estado === 'en_uso' && r.espacio_id !== 'cowork');
+        return {
+          ...sanitizeUser(u),
+          reservas_30d: reservas.filter((r) => r.usuario_rut === u.rut).length,
+          reservas_activas: reservas
+            .filter((r) => r.usuario_rut === u.rut && ESTADOS_ACTIVOS.includes(r.estado))
+            .map((r) => r._id),
+          en_cowork_ahora: visitasCoworkActivas.some((v) => v.usuario_rut === u.rut),
+          en_sala_ahora: resEnUso ? resEnUso.espacio_nombre : null
+        };
+      });
 
       const correosResumen = correos.map((c) => ({
         _id: c._id,
@@ -2077,18 +2108,24 @@ function createApiRouter(io) {
     }
   });
 
-  // Configuración y prueba de Correo Real SMTP desde Admin
+  // Configuración y verificación inmediata de Correo Real SMTP desde Admin
   router.post('/admin/smtp/config', requireAdminPin, async (req, res) => {
     try {
       const { host, port, secure, user, pass, from } = req.body || {};
       const status = await saveSmtpSettings({ host, port, secure, user, pass, from });
       await registrarEventoAuditoria({
         tipo: 'smtp_configurado',
-        titulo: `Configuración de correo actualizada (${status.mode})`,
+        titulo: `Configuración de correo actualizada (${status.verified ? 'SMTP Verificado' : status.mode})`,
         metodo: 'admin_manual',
         detalle: status.host ? `${status.host}:${status.port}` : 'Modo Ethereal'
       });
-      res.json({ ok: true, smtp: status, serverTime: Date.now() });
+      res.json({
+        ok: true,
+        smtp: status,
+        verified: status.verified,
+        verifyError: status.verifyError,
+        serverTime: Date.now()
+      });
     } catch (err) {
       console.error('[API /admin/smtp/config POST]', err);
       res.status(500).json({ ok: false, error: 'Error al guardar configuración SMTP.' });

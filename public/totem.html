@@ -20,8 +20,8 @@
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/shared.js"></script>
-  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/shared.js?v=3"></script>
+  <link rel="stylesheet" href="/css/app.css?v=3">
 </head>
 <body class="font-sans bg-navy-950 text-white antialiased min-h-screen flex flex-col select-none">
 
@@ -60,7 +60,7 @@
         <div class="flex items-center gap-3">
           <div id="inactivityBadge" class="hidden items-center gap-2 text-sm sm:text-base font-extrabold bg-navy-900/75 border border-white/20 rounded-full px-4 py-1.5 text-amber-300">
             <i data-lucide="timer" class="w-4 h-4"></i>
-            <span class="tabular"><strong id="inactivitySec">35</strong>s</span>
+            <span class="tabular"><strong id="inactivitySec">60</strong>s</span>
           </div>
 
           <button type="button" id="btnTotemSalirHeader" onclick="cerrarSesionTotem()"
@@ -76,61 +76,67 @@
       </header>
 
       <!-- =====================================================================
-           PANTALLA 0: INICIO — 3 BOTONES GIGANTES AL ENTRAR
-           [ RUT ]  [ Cámara QR ]  [ Crear Cuenta ]
+           PANTALLA 0: INICIO — SOLO 2 BOTONES GIGANTES (RUT + CÁMARA QR)
+           (Crear cuenta y Reservar se hacen desde el Portal Web en el celular)
       ===================================================================== -->
       <section id="vistaInicio" class="flex-1 flex flex-col justify-center p-6 sm:p-10">
-        <div class="max-w-5xl mx-auto w-full">
+        <div class="max-w-4xl mx-auto w-full">
           <div class="text-center mb-8 sm:mb-10">
-            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white uppercase">Toca para comenzar</h1>
+            <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white uppercase">Check-in y Cowork</h1>
             <svg class="mx-auto mt-3" width="68" height="10" viewBox="0 0 68 10" fill="none" aria-hidden="true">
               <path d="M2 7L7.5 2L13 7L18.5 2L24 7L29.5 2L35 7L40.5 2L46 7" stroke="#339AB9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
               <circle cx="57" cy="5" r="3.2" fill="#FFFFFF"/>
             </svg>
           </div>
 
-          <div class="grid md:grid-cols-3 gap-5 sm:gap-6">
-            <!-- BOTÓN 1: RUT (Color Oficial Hub Providencia #339AB9) -->
+          <div class="grid md:grid-cols-2 gap-6 sm:gap-8">
+            <!-- BOTÓN 1: RUT Y CLAVE NUMÉRICA -->
             <button type="button" onclick="abrirVistaTotem('rut')"
-              class="touch-btn group rounded-[2rem] bg-gradient-to-br from-provi-400 to-provi-600 hover:from-provi-300 hover:to-provi-500 text-white p-8 sm:p-10 shadow-xl flex flex-col items-center justify-center gap-5 min-h-[260px] sm:min-h-[300px] border-2 border-provi-300/60 transition">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/15 border border-white/25 grid place-items-center group-hover:scale-105 transition">
-                <i data-lucide="keyboard" class="w-14 h-14 sm:w-16 sm:h-16 text-white stroke-[2.2]"></i>
+              class="touch-btn group rounded-[2rem] bg-gradient-to-br from-provi-400 to-provi-600 hover:from-provi-300 hover:to-provi-500 text-white p-10 sm:p-12 shadow-xl flex flex-col items-center justify-center gap-6 min-h-[290px] sm:min-h-[330px] border-2 border-provi-300/60 transition">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-white/15 border border-white/25 grid place-items-center group-hover:scale-105 transition">
+                <i data-lucide="keyboard" class="w-16 h-16 sm:w-20 sm:h-20 text-white stroke-[2]"></i>
               </div>
               <div class="text-center">
-                <div class="text-3xl sm:text-4xl font-black tracking-tight">RUT</div>
-                <div class="text-base sm:text-lg font-bold text-white/85 mt-1">RUT y Clave</div>
+                <div class="text-4xl sm:text-5xl font-black tracking-tight">RUT</div>
+                <div class="text-lg sm:text-xl font-bold text-white/85 mt-1.5">RUT y Clave (6 dígitos)</div>
               </div>
             </button>
 
             <!-- BOTÓN 2: CÁMARA QR -->
             <button type="button" onclick="abrirVistaTotem('qr')"
-              class="touch-btn group rounded-[2rem] bg-gradient-to-br from-navy-800 to-navy-950 hover:from-navy-700 hover:to-navy-800 text-white p-8 sm:p-10 shadow-xl flex flex-col items-center justify-center gap-5 min-h-[260px] sm:min-h-[300px] border-2 border-provi-400/60 transition">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-provi-500/20 border border-provi-400/50 grid place-items-center group-hover:scale-105 transition">
-                <i data-lucide="camera" class="w-14 h-14 sm:w-16 sm:h-16 text-provi-300 stroke-[2.2]"></i>
+              class="touch-btn group rounded-[2rem] bg-gradient-to-br from-navy-800 to-navy-950 hover:from-navy-700 hover:to-navy-800 text-white p-10 sm:p-12 shadow-xl flex flex-col items-center justify-center gap-6 min-h-[290px] sm:min-h-[330px] border-2 border-provi-400/60 transition">
+              <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-provi-500/20 border border-provi-400/50 grid place-items-center group-hover:scale-105 transition">
+                <i data-lucide="camera" class="w-16 h-16 sm:w-20 sm:h-20 text-provi-300 stroke-[2]"></i>
               </div>
               <div class="text-center">
-                <div class="text-3xl sm:text-4xl font-black tracking-tight">Cámara QR</div>
-                <div class="text-base sm:text-lg font-bold text-provi-300 mt-1">Ingreso al instante</div>
+                <div class="text-4xl sm:text-5xl font-black tracking-tight">Cámara QR</div>
+                <div class="text-lg sm:text-xl font-bold text-provi-300 mt-1.5">Escanea el QR de tu celular</div>
               </div>
             </button>
+          </div>
 
-            <!-- BOTÓN 3: CREAR CUENTA -->
-            <button type="button" onclick="abrirVistaTotem('registro')"
-              class="touch-btn group rounded-[2rem] bg-white/[0.07] hover:bg-white/[0.13] text-white p-8 sm:p-10 shadow-xl flex flex-col items-center justify-center gap-5 min-h-[260px] sm:min-h-[300px] border-2 border-white/20 transition">
-              <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white/10 border border-white/15 grid place-items-center group-hover:scale-105 transition">
-                <i data-lucide="user-plus" class="w-14 h-14 sm:w-16 sm:h-16 text-white stroke-[2.2]"></i>
+          <!-- Aviso limpio: Crear cuenta / Reservar desde celular -->
+          <div class="mt-8 rounded-2xl bg-white/[0.05] border border-white/10 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-provi-500/20 text-provi-300 grid place-items-center shrink-0">
+                <i data-lucide="smartphone" class="w-6 h-6"></i>
               </div>
-              <div class="text-center">
-                <div class="text-3xl sm:text-4xl font-black tracking-tight">Crear Cuenta</div>
-                <div class="text-base sm:text-lg font-bold text-white/70 mt-1">Primera vez</div>
+              <div>
+                <div class="font-extrabold text-base text-white">¿Aún no tienes cuenta o quieres reservar una sala?</div>
+                <div class="text-xs sm:text-sm font-semibold text-white/65">Escanea el QR del Portal Web desde tu celular.</div>
               </div>
+            </div>
+            <button type="button" onclick="abrirModalQrPortalTotem()"
+              class="touch-btn rounded-xl bg-white/10 hover:bg-provi-500 hover:text-white border border-white/20 px-4 py-2.5 text-sm font-extrabold flex items-center gap-2 transition">
+              <i data-lucide="qr-code" class="w-4 h-4"></i>
+              <span>Ver QR del Portal</span>
             </button>
           </div>
         </div>
       </section>
 
       <!-- =====================================================================
-           PANTALLA 1: INGRESO CON RUT + CLAVE (PRIVADO)
+           PANTALLA 1: INGRESO CON RUT + CLAVE NUMÉRICA (SIN TECLADO NATIVO IPAD)
       ===================================================================== -->
       <section id="vistaRut" class="hidden flex-1 p-6 sm:p-8 flex flex-col justify-center">
         <div class="max-w-5xl mx-auto w-full">
@@ -142,7 +148,7 @@
             </button>
             <h2 class="text-2xl sm:text-3xl font-black flex items-center gap-3">
               <i data-lucide="keyboard" class="w-7 h-7 text-provi-300"></i>
-              <span>Ingresar con RUT</span>
+              <span>RUT y Clave</span>
             </h2>
             <div class="w-24 hidden sm:block"></div>
           </div>
@@ -150,73 +156,76 @@
           <div id="totemRutAlert" class="mb-4"></div>
 
           <div class="grid lg:grid-cols-12 gap-6 items-start">
-            <!-- Campos RUT + Clave -->
-            <form onsubmit="autenticarRutTotem(event)" class="lg:col-span-6 space-y-4 bg-white/5 border border-white/10 rounded-3xl p-6" novalidate>
+            <!-- Campos Táctiles PROPIOS (NUNCA levantan el teclado del iPad) -->
+            <div class="lg:col-span-6 space-y-5 bg-white/5 border border-white/10 rounded-3xl p-6">
               <div>
-                <label class="block text-sm font-bold text-provi-200 mb-1.5">RUT</label>
-                <input id="tRut" type="text" maxlength="12" autocomplete="off" placeholder="12.345.678-5"
-                  onfocus="TotemState.campoActivo='rut'"
-                  class="w-full rounded-2xl bg-white text-navy-900 text-3xl font-extrabold tabular tracking-wider px-5 py-4 focus:outline-none focus:ring-4 focus:ring-provi-400">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-sm font-extrabold text-provi-200 uppercase tracking-wider">1. Tu RUT</span>
+                  <span id="badgeCampoRut" class="text-xs font-extrabold rounded-full px-2.5 py-0.5 bg-provi-500 text-white">Escribiendo aquí</span>
+                </div>
+                <div id="boxCampoRut" role="button" tabindex="0" onclick="seleccionarCampoTotem('rut')"
+                  class="touch-btn w-full rounded-2xl bg-white text-navy-900 text-3xl sm:text-4xl font-black tabular tracking-wider px-5 py-4 min-h-[72px] flex items-center justify-between border-4 border-provi-400 shadow-inner cursor-pointer transition">
+                  <span id="displayRutVal" class="text-slate-300">12.345.678-5</span>
+                  <i data-lucide="id-card" class="w-7 h-7 text-provi-500 shrink-0"></i>
+                </div>
               </div>
 
               <div>
-                <label class="block text-sm font-bold text-provi-200 mb-1.5">Contraseña</label>
-                <div class="relative">
-                  <input id="tPass" type="password" autocomplete="off" placeholder="Tu clave"
-                    onfocus="TotemState.campoActivo='pass'"
-                    class="w-full rounded-2xl bg-white text-navy-900 text-2xl font-extrabold px-5 py-4 pr-14 focus:outline-none focus:ring-4 focus:ring-provi-400">
-                  <button type="button" onclick="togglePassVisibility('tPass','tPassEye')"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-xl bg-slate-100 text-navy-900 grid place-items-center">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-sm font-extrabold text-provi-200 uppercase tracking-wider">2. Clave numérica (6 dígitos)</span>
+                  <span id="badgeCampoPass" class="hidden text-xs font-extrabold rounded-full px-2.5 py-0.5 bg-provi-500 text-white">Escribiendo aquí</span>
+                </div>
+                <div id="boxCampoPass" role="button" tabindex="0" onclick="seleccionarCampoTotem('pass')"
+                  class="touch-btn w-full rounded-2xl bg-white text-navy-900 px-4 py-4 min-h-[72px] flex items-center justify-between gap-2 border-4 border-transparent cursor-pointer transition">
+                  <div id="displayPinBoxes" class="grid grid-cols-6 gap-2 flex-1"></div>
+                  <button type="button" onclick="event.stopPropagation(); toggleVerPinTotem()"
+                    class="w-11 h-11 rounded-xl bg-slate-100 text-navy-900 grid place-items-center shrink-0" title="Ver/Ocultar clave">
                     <i id="tPassEye" data-lucide="eye" class="w-5 h-5"></i>
                   </button>
                 </div>
               </div>
 
-              <button type="submit" id="btnRutIngresar"
-                class="touch-btn w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black py-4 text-2xl flex items-center justify-center gap-2.5 shadow-lg mt-2">
-                <i data-lucide="arrow-right-circle" class="w-7 h-7"></i>
+              <button type="button" id="btnRutIngresar" onclick="autenticarRutTotem()"
+                class="touch-btn w-full rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black py-4 text-2xl flex items-center justify-center gap-2.5 shadow-lg">
+                <i data-lucide="circle-check-big" class="w-7 h-7"></i>
                 <span>Ingresar</span>
               </button>
 
-              <div class="flex items-center justify-between pt-2">
+              <div class="pt-1 text-center">
                 <button type="button" onclick="abrirModalRecuperarTotem()"
                   class="touch-btn text-provi-300 hover:text-provi-200 text-base font-bold underline underline-offset-4">
-                  ¿Olvidaste tu clave?
-                </button>
-                <button type="button" onclick="abrirVistaTotem('registro')"
-                  class="touch-btn text-white/75 hover:text-white text-base font-bold">
-                  Crear Cuenta →
+                  ¿Olvidaste tu clave numérica?
                 </button>
               </div>
-            </form>
+            </div>
 
-            <!-- Teclado Táctil Grande (escribe en el campo activo: RUT o Clave numérica) -->
+            <!-- Teclado Táctil Numérico Propio (Único teclado en el Tótem) -->
             <div class="lg:col-span-6 bg-white/5 border border-white/10 rounded-3xl p-5">
               <div class="grid grid-cols-4 gap-3">
-                <button type="button" onclick="teclaTotem('1')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">1</button>
-                <button type="button" onclick="teclaTotem('2')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">2</button>
-                <button type="button" onclick="teclaTotem('3')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">3</button>
+                <button type="button" onclick="teclaTotem('1')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">1</button>
+                <button type="button" onclick="teclaTotem('2')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">2</button>
+                <button type="button" onclick="teclaTotem('3')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">3</button>
                 <button type="button" onclick="teclaTotem('BACK')" class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 py-5 text-lg font-extrabold text-rose-200 flex items-center justify-center">
                   <i data-lucide="delete" class="w-7 h-7"></i>
                 </button>
 
-                <button type="button" onclick="teclaTotem('4')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">4</button>
-                <button type="button" onclick="teclaTotem('5')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">5</button>
-                <button type="button" onclick="teclaTotem('6')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">6</button>
+                <button type="button" onclick="teclaTotem('4')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">4</button>
+                <button type="button" onclick="teclaTotem('5')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">5</button>
+                <button type="button" onclick="teclaTotem('6')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">6</button>
                 <button type="button" onclick="teclaTotem('CLEAR')" class="touch-btn rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 py-5 text-base font-extrabold text-navy-100">
                   Limpiar
                 </button>
 
-                <button type="button" onclick="teclaTotem('7')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">7</button>
-                <button type="button" onclick="teclaTotem('8')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">8</button>
-                <button type="button" onclick="teclaTotem('9')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">9</button>
-                <button type="button" onclick="teclaTotem('K')" class="touch-btn rounded-2xl bg-provi-500/25 hover:bg-provi-500/35 border border-provi-400/40 py-5 text-3xl font-black text-provi-200">K</button>
+                <button type="button" onclick="teclaTotem('7')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">7</button>
+                <button type="button" onclick="teclaTotem('8')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">8</button>
+                <button type="button" onclick="teclaTotem('9')" class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">9</button>
+                <button type="button" id="btnTeclaK" onclick="teclaTotem('K')" class="touch-btn rounded-2xl bg-provi-500/25 hover:bg-provi-500/35 disabled:opacity-25 border border-provi-400/40 py-5 text-3xl font-black text-provi-200">K</button>
 
-                <button type="button" onclick="teclaTotem('0')" class="touch-btn col-span-2 rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-navy-950 border border-white/10 py-5 text-3xl font-black tabular">0</button>
+                <button type="button" onclick="teclaTotem('0')" class="touch-btn col-span-2 rounded-2xl bg-white/10 hover:bg-white/15 active:bg-provi-500 active:text-white border border-white/10 py-5 text-3xl font-black tabular">0</button>
                 <button type="button" onclick="cambiarCampoActivoTeclado()"
-                  class="touch-btn col-span-2 rounded-2xl bg-provi-500/20 hover:bg-provi-500/30 border border-provi-400/40 py-5 text-lg font-extrabold text-provi-200 flex items-center justify-center gap-2">
+                  class="touch-btn col-span-2 rounded-2xl bg-provi-500 hover:bg-provi-400 text-white font-black py-5 text-lg flex items-center justify-center gap-2 shadow">
                   <i data-lucide="arrow-down-up" class="w-5 h-5"></i>
-                  <span>Siguiente campo</span>
+                  <span id="txtBtnSiguienteCampo">Ir a Clave</span>
                 </button>
               </div>
             </div>
@@ -252,20 +261,20 @@
                 <i data-lucide="qr-code" class="w-16 h-16 text-provi-300 mx-auto"></i>
                 <div>
                   <button type="button" onclick="iniciarCamaraQr()"
-                    class="touch-btn rounded-2xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-black px-7 py-4 text-xl inline-flex items-center gap-2.5 shadow-lg">
+                    class="touch-btn rounded-2xl bg-provi-500 hover:bg-provi-400 text-white font-black px-7 py-4 text-xl inline-flex items-center gap-2.5 shadow-lg">
                     <i data-lucide="video" class="w-6 h-6"></i>
                     <span>Activar Cámara</span>
                   </button>
                 </div>
-                <div id="qrCameraStatus" class="text-sm text-navy-100/70 font-semibold"></div>
+                <div id="qrCameraStatus" class="text-sm text-white/70 font-semibold"></div>
               </div>
             </div>
 
-            <!-- Fallback discreto para demostración en equipos sin cámara HTTPS -->
+            <!-- Opción discreta de respaldo sin cámara HTTPS -->
             <div class="mt-5 pt-4 border-t border-white/10">
               <button type="button" onclick="toggleQrDemoFallback()"
                 class="text-sm font-bold text-provi-300 hover:text-provi-200 underline underline-offset-4">
-                ¿Sin cámara? Ingresar código QR manualmente
+                ¿Probando sin HTTPS? Simular lectura de QR
               </button>
               <div id="qrManualFallback" class="hidden mt-4 space-y-3">
                 <div class="flex gap-2 max-w-md mx-auto">
@@ -284,104 +293,11 @@
       </section>
 
       <!-- =====================================================================
-           PANTALLA 3: CREAR CUENTA (REAL + ENVÍO DE CORREO CON QR)
-      ===================================================================== -->
-      <section id="vistaRegistro" class="hidden flex-1 p-6 sm:p-8 flex flex-col justify-center">
-        <div class="max-w-3xl mx-auto w-full">
-          <div class="flex items-center justify-between gap-4 mb-5">
-            <button type="button" onclick="irPantallaInicioTotem()"
-              class="touch-btn rounded-2xl bg-white/10 hover:bg-white/15 border border-white/15 px-5 py-3 text-lg font-extrabold flex items-center gap-2">
-              <i data-lucide="arrow-left" class="w-6 h-6"></i>
-              <span>Volver</span>
-            </button>
-            <h2 class="text-2xl sm:text-3xl font-black flex items-center gap-3">
-              <i data-lucide="user-plus" class="w-7 h-7 text-provi-300"></i>
-              <span>Crear Cuenta</span>
-            </h2>
-            <div class="w-24 hidden sm:block"></div>
-          </div>
-
-          <form id="totemRegForm" onsubmit="registrarUsuarioDesdeTotem(event)" class="grid sm:grid-cols-2 gap-4 bg-white/5 border border-white/10 rounded-3xl p-6" novalidate>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">RUT</label>
-              <input id="trRut" maxlength="12" placeholder="12.345.678-5" autocomplete="off"
-                class="w-full rounded-2xl bg-white text-navy-900 font-extrabold tabular px-4 py-3.5 text-xl">
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Contraseña (mín. 6)</label>
-              <div class="relative">
-                <input id="trPass" type="password" autocomplete="new-password" placeholder="Crea tu clave"
-                  class="w-full rounded-2xl bg-white text-navy-900 font-extrabold px-4 py-3.5 pr-12 text-xl">
-                <button type="button" onclick="togglePassVisibility('trPass','trPassEye')"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl bg-slate-100 text-navy-900 grid place-items-center">
-                  <i id="trPassEye" data-lucide="eye" class="w-4 h-4"></i>
-                </button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Nombre y apellido</label>
-              <input id="trNombre" placeholder="Ej: Camila Fuentes" autocomplete="off"
-                class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Correo electrónico</label>
-              <input id="trCorreo" type="email" placeholder="tu@correo.cl" autocomplete="off"
-                class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Perfil</label>
-              <select id="trTipo" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
-                <option value="">Selecciona…</option>
-                <option>Vecino</option>
-                <option>Emprendedor</option>
-                <option>Estudiante</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Comuna</label>
-              <select id="trComuna" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
-                <option value="">Selecciona…</option>
-                <option>Providencia</option>
-                <option>Ñuñoa</option>
-                <option>Las Condes</option>
-                <option>Santiago</option>
-                <option>Vitacura</option>
-                <option>La Reina</option>
-                <option>Otra comuna</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-sm font-bold text-provi-200 mb-1.5">Rubro</label>
-              <select id="trRubro" class="w-full rounded-2xl bg-white text-navy-900 font-bold px-4 py-3.5 text-lg">
-                <option value="">Selecciona…</option>
-                <option>Tecnología y Software</option>
-                <option>Diseño y Fabricación Digital</option>
-                <option>Comercio y Retail</option>
-                <option>Gastronomía</option>
-                <option>Educación</option>
-                <option>Salud y Bienestar</option>
-                <option>Servicios Profesionales</option>
-                <option>Arte y Cultura</option>
-                <option>Videojuegos y Entretenimiento</option>
-                <option>Otro</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2 pt-2">
-              <button type="submit" id="btnTotemRegSubmit"
-                class="touch-btn w-full rounded-2xl bg-provi-500 hover:bg-provi-400 text-navy-950 font-black py-4 text-2xl flex items-center justify-center gap-2.5 shadow-lg">
-                <i data-lucide="badge-check" class="w-7 h-7"></i>
-                <span>Crear Cuenta y Continuar</span>
-              </button>
-            </div>
-          </form>
-        </div>
-      </section>
-
-      <!-- =====================================================================
-           PANTALLA 4: ESPACIO PERSONAL DEL USUARIO (SOLO SUS RESERVAS + COWORK)
+           PANTALLA 3: VISTA PERSONAL PRIVADA
+           SOLO: Check-in / Liberar Reserva + Zona Cowork Libre + Historial 30d
+           (Sin "Reservar" ni "Mi QR" — eso va en el celular / Portal Web)
       ===================================================================== -->
       <section id="vistaPersonal" class="hidden flex-1 flex flex-col">
-        <!-- Sub-barra del usuario autenticado -->
         <div class="px-6 sm:px-8 py-4 bg-white/[0.04] border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-12 h-12 rounded-2xl bg-emerald-400/20 border border-emerald-300/40 grid place-items-center shrink-0">
@@ -393,49 +309,34 @@
             </div>
           </div>
 
-          <div class="inline-flex rounded-2xl bg-black/30 p-1.5 border border-white/10 gap-1.5">
-            <button type="button" id="tabPersReservas" onclick="cambiarTabPersonal('reservas')"
-              class="touch-btn px-5 py-2.5 rounded-xl text-base font-extrabold flex items-center gap-2 transition bg-provi-500 text-navy-950">
-              <i data-lucide="calendar-check" class="w-5 h-5"></i>
-              <span>Mis Reservas</span>
-            </button>
-            <button type="button" id="tabPersCatalogo" onclick="cambiarTabPersonal('catalogo')"
-              class="touch-btn px-5 py-2.5 rounded-xl text-base font-extrabold flex items-center gap-2 transition text-white hover:bg-white/10">
-              <i data-lucide="calendar-plus" class="w-5 h-5"></i>
-              <span>Reservar</span>
-            </button>
-            <button type="button" id="tabPersQr" onclick="cambiarTabPersonal('qr')"
-              class="touch-btn px-5 py-2.5 rounded-xl text-base font-extrabold flex items-center gap-2 transition text-white hover:bg-white/10">
-              <i data-lucide="qr-code" class="w-5 h-5"></i>
-              <span>Mi QR</span>
-            </button>
-          </div>
+          <button type="button" onclick="cerrarSesionTotem()"
+            class="touch-btn rounded-2xl bg-white/10 hover:bg-rose-500/30 border border-white/15 px-5 py-2.5 text-base font-extrabold flex items-center gap-2 transition">
+            <i data-lucide="log-out" class="w-5 h-5 text-provi-300"></i>
+            <span>Finalizar</span>
+          </button>
         </div>
 
-        <!-- TAB A: MIS RESERVAS PERSONALES + ACCESO RÁPIDO COWORK -->
-        <div id="panelPersReservas" class="flex-1 p-6 sm:p-8 space-y-6">
+        <div class="flex-1 p-6 sm:p-8 space-y-6">
           <div id="totemFeedbackBanner"></div>
 
-          <!-- Tarjeta Cowork 1-Toque (Entrar o Registrar Salida) -->
-          <div id="totemCoworkCard"></div>
-
-          <!-- Mis Reservas de Hoy y Próximas -->
+          <!-- 1. TUS RESERVAS (CHECK-IN 15 MIN / LIBERAR RESERVA) -->
           <div>
             <div class="flex items-center justify-between gap-3 mb-4">
               <h3 class="text-2xl font-black flex items-center gap-2.5">
-                <i data-lucide="calendar-clock" class="w-6 h-6 text-provi-300"></i>
+                <i data-lucide="calendar-check-2" class="w-6 h-6 text-provi-300"></i>
                 <span>Tus Reservas</span>
               </h3>
-              <button type="button" onclick="cambiarTabPersonal('catalogo')"
-                class="touch-btn rounded-xl bg-provi-500/20 hover:bg-provi-500/30 border border-provi-400/40 text-provi-200 px-4 py-2 text-sm font-extrabold flex items-center gap-1.5">
-                <i data-lucide="plus" class="w-4 h-4"></i>
-                <span>Nueva Reserva</span>
-              </button>
+              <span class="text-xs font-extrabold bg-amber-400/20 text-amber-200 border border-amber-300/30 rounded-full px-3 py-1">
+                Check-in · 15 min tolerancia
+              </span>
             </div>
             <div id="misReservasTotemLista" class="space-y-3"></div>
           </div>
 
-          <!-- Historial Personal (Máx. 30 días) -->
+          <!-- 2. ZONA COWORK LIBRE (1 TOQUE: ENTRAR O REGISTRAR SALIDA) -->
+          <div id="totemCoworkCard"></div>
+
+          <!-- 3. HISTORIAL RECIENTE (MÁX. 30 DÍAS) -->
           <div class="pt-4 border-t border-white/10">
             <div class="flex items-center justify-between gap-2 mb-3">
               <h4 class="text-lg font-extrabold text-white/80 flex items-center gap-2">
@@ -444,26 +345,35 @@
               </h4>
               <span class="text-xs font-bold bg-white/10 text-provi-200 rounded-full px-3 py-1">Máx. 30 días</span>
             </div>
-            <div id="miHistorial30dLista" class="space-y-2.5 max-h-[260px] overflow-y-auto pr-1"></div>
+            <div id="miHistorial30dLista" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1"></div>
           </div>
-        </div>
-
-        <!-- TAB B: CATÁLOGO PARA RESERVAR SALA / LAB -->
-        <div id="panelPersCatalogo" class="hidden flex-1 p-6 sm:p-8 bg-slate-50 text-slate-800 space-y-6">
-          <div id="espacios" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-          <div id="agenda"></div>
-        </div>
-
-        <!-- TAB C: MI CREDENCIAL QR PERSONAL -->
-        <div id="panelPersQr" class="hidden flex-1 p-6 sm:p-10 flex items-center justify-center">
-          <div id="totemMiQrCard" class="max-w-md w-full"></div>
         </div>
       </section>
 
     </div>
   </main>
 
-  <!-- Modal Real: Recuperar Contraseña con Código al Correo -->
+  <!-- Modal: QR del Portal Web (para crear cuenta o reservar desde celular) -->
+  <div id="modalQrPortalTotem" class="hidden fixed inset-0 z-50 bg-navy-950/85 backdrop-blur-sm grid place-items-center p-4">
+    <div class="bg-white text-navy-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl text-center relative space-y-4">
+      <button type="button" onclick="$('modalQrPortalTotem').classList.add('hidden')"
+        class="touch-btn absolute right-4 top-4 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 grid place-items-center text-slate-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-3 py-1">
+        Portal Web · Celular
+      </div>
+      <h3 class="text-2xl font-black">Crea tu cuenta o reserva</h3>
+      <div id="qrPortalTotemSvg" class="mx-auto w-56 h-56 p-3 rounded-2xl border-2 border-slate-200 bg-white grid place-items-center"></div>
+      <div id="qrPortalTotemUrl" class="text-xs font-mono font-bold text-slate-500 break-all"></div>
+      <button type="button" onclick="$('modalQrPortalTotem').classList.add('hidden')"
+        class="touch-btn w-full rounded-2xl bg-navy-900 text-white font-extrabold py-3.5 text-base">
+        Cerrar
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Real: Recuperar Clave Numérica con Código al Correo -->
   <div id="modalRecuperarTotem" class="hidden fixed inset-0 z-50 bg-navy-950/85 backdrop-blur-sm grid place-items-center p-4">
     <div class="bg-white text-slate-800 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
       <button type="button" onclick="cerrarModalRecuperarTotem()"
@@ -471,40 +381,38 @@
         <i data-lucide="x" class="w-5 h-5"></i>
       </button>
 
-      <div class="w-12 h-12 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center mb-3">
+      <div class="w-12 h-12 rounded-2xl bg-provi-500 text-white grid place-items-center mb-3">
         <i data-lucide="key-round" class="w-6 h-6"></i>
       </div>
       <h3 class="text-2xl font-black text-navy-900">Recuperar Clave</h3>
 
-      <!-- Paso 1: Solicitar código al correo -->
       <form id="recTotemStep1" onsubmit="solicitarCodigoTotem(event)" class="mt-4 space-y-4">
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">RUT o Correo registrado</label>
           <input id="recTotemId" required placeholder="12.345.678-5 o tu@correo.cl" autocomplete="off"
-            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-lg font-bold text-navy-900">
+            class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-lg font-bold text-navy-900">
         </div>
         <button type="submit" id="btnRecTotemEnviar"
-          class="touch-btn w-full rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-3.5 text-lg flex items-center justify-center gap-2">
+          class="touch-btn w-full rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-3.5 text-lg flex items-center justify-center gap-2">
           <i data-lucide="mail" class="w-5 h-5 text-provi-300"></i>
           <span>Enviar código al correo</span>
         </button>
       </form>
 
-      <!-- Paso 2: Ingresar código de 6 dígitos + nueva clave -->
       <form id="recTotemStep2" onsubmit="confirmarResetTotem(event)" class="hidden mt-4 space-y-4">
-        <div id="recTotemInfoCorreo" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm font-bold text-emerald-900"></div>
+        <div id="recTotemInfoCorreo" class="rounded-xl bg-provi-50 border border-provi-200 p-3.5 text-sm font-bold text-navy-900"></div>
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Código de 6 dígitos</label>
-          <input id="recTotemCodigo" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"
-            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
+          <label class="block text-sm font-bold text-slate-700 mb-1">Código de 6 dígitos recibido</label>
+          <input id="recTotemCodigo" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="123456" autocomplete="off"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
         </div>
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Nueva contraseña (mín. 6)</label>
-          <input id="recTotemNuevaPass" type="password" placeholder="Nueva contraseña" autocomplete="new-password"
-            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-lg font-bold text-navy-900">
+          <label class="block text-sm font-bold text-slate-700 mb-1">Nueva clave numérica (6 dígitos)</label>
+          <input id="recTotemNuevaPass" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" autocomplete="new-password"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
         </div>
         <button type="submit" id="btnRecTotemGuardar"
-          class="touch-btn w-full rounded-2xl bg-provi-600 hover:bg-provi-700 text-white font-extrabold py-3.5 text-lg flex items-center justify-center gap-2">
+          class="touch-btn w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold py-3.5 text-lg flex items-center justify-center gap-2">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
           <span>Guardar nueva clave</span>
         </button>
@@ -525,8 +433,6 @@
     </a>
   </footer>
 
-  <script src="/js/catalogo.js"></script>
-  <script src="/js/identidad.js"></script>
-  <script src="/js/totem.js"></script>
+  <script src="/js/totem.js?v=3"></script>
 </body>
 </html>

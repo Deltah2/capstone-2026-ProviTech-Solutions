@@ -65,11 +65,13 @@ async function cargarDisponibilidadCatalogo() {
 
 function actualizarContadoresReservaHeader() {
   const activasCount = CatalogoState.misReservas.filter((r) => ACTIVOS.includes(r.estado)).length;
-  const badge = $('badgeMisActivas');
-  if (badge) {
-    badge.textContent = String(activasCount);
-    badge.classList.toggle('hidden', activasCount === 0);
-  }
+  ['badgeMisActivas', 'mobBadgeMisActivas'].forEach((id) => {
+    const badge = $(id);
+    if (badge) {
+      badge.textContent = String(activasCount);
+      badge.classList.toggle('hidden', activasCount === 0);
+    }
+  });
 }
 
 function selEspacio(id) {
@@ -119,7 +121,7 @@ function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
     if (abierto) {
       celdas.push(`
         <button type="button" onclick="selFecha('${k}')"
-          class="touch-btn relative h-14 rounded-2xl border-2 font-extrabold text-lg tabular transition flex flex-col items-center justify-center ${
+          class="touch-btn relative h-11 sm:h-14 rounded-xl sm:rounded-2xl border-2 font-extrabold text-sm sm:text-lg tabular transition flex flex-col items-center justify-center ${
             seleccionado
               ? 'bg-navy-900 border-navy-900 text-white shadow-md scale-[1.03]'
               : 'bg-emerald-50/80 border-emerald-300 text-navy-900 hover:bg-emerald-100 hover:border-emerald-500'
@@ -127,14 +129,14 @@ function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
           <span>${d.getDate()}</span>
           ${
             esHoy
-              ? `<span class="text-[10px] uppercase font-bold ${seleccionado ? 'text-provi-300' : 'text-emerald-700'}">Hoy</span>`
+              ? `<span class="text-[9px] sm:text-[10px] uppercase font-bold ${seleccionado ? 'text-provi-300' : 'text-emerald-700'}">Hoy</span>`
               : `<span class="w-1.5 h-1.5 rounded-full ${seleccionado ? 'bg-provi-300' : 'bg-emerald-500'} mt-0.5"></span>`
           }
         </button>`);
     } else {
       celdas.push(`
         <button type="button" disabled title="Día bloqueado"
-          class="h-14 rounded-2xl border border-slate-200/70 bg-slate-100/80 text-slate-300 font-bold text-base tabular flex flex-col items-center justify-center cursor-not-allowed">
+          class="h-11 sm:h-14 rounded-xl sm:rounded-2xl border border-slate-200/70 bg-slate-100/80 text-slate-300 font-bold text-sm sm:text-base tabular flex flex-col items-center justify-center cursor-not-allowed">
           <span>${d.getDate()}</span>
           <i data-lucide="lock" class="w-3 h-3 opacity-60 mt-0.5"></i>
         </button>`);
@@ -144,19 +146,19 @@ function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
   const mesTitulo = hoyDate.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
 
   return `
-    <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5">
-      <div class="flex items-center justify-between gap-2 mb-4">
-        <div class="text-lg font-extrabold text-navy-900 capitalize">${esc(mesTitulo)}</div>
-        <span class="text-xs font-bold bg-white border border-slate-200 text-slate-600 rounded-full px-3 py-1">
+    <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3.5 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        <div class="text-base sm:text-lg font-extrabold text-navy-900 capitalize">${esc(mesTitulo)}</div>
+        <span class="text-[11px] sm:text-xs font-bold bg-white border border-slate-200 text-slate-600 rounded-full px-2.5 py-1">
           ${maxDias === 1 ? 'Hoy y mañana' : '7 días'}
         </span>
       </div>
 
-      <div class="grid grid-cols-7 gap-2 text-center text-xs font-extrabold uppercase text-slate-400 mb-2">
+      <div class="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] sm:text-xs font-extrabold uppercase text-slate-400 mb-2">
         <div>Lu</div><div>Ma</div><div>Mi</div><div>Ju</div><div>Vi</div><div>Sá</div><div>Do</div>
       </div>
 
-      <div class="grid grid-cols-7 gap-2">${celdas.join('')}</div>
+      <div class="grid grid-cols-7 gap-1 sm:gap-2">${celdas.join('')}</div>
     </div>`;
 }
 

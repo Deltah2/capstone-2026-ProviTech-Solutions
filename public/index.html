@@ -2,10 +2,11 @@
 <html lang="es-CL">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Hub Providencia | Municipalidad de Providencia</title>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#339AB9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,8 +14,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/shared.js"></script>
-  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/shared.js?v=3"></script>
+  <link rel="stylesheet" href="/css/app.css?v=3">
 </head>
 <body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F5F7F9] text-base">
 
@@ -26,17 +27,17 @@
 
   <!-- ============ FRANJA SUPERIOR INSTITUCIONAL (ESTILO PROVIDENCIA.CL) ============ -->
   <div class="bg-navy-900 text-white/85 border-b border-white/10">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center justify-between gap-4 text-xs font-semibold">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-9 py-1.5 flex items-center justify-between gap-3 text-xs font-semibold">
       <div class="flex items-center gap-2 truncate">
-        <span class="inline-block w-2 h-2 rounded-full bg-provi-400"></span>
-        <span class="tracking-wide uppercase text-[11px] text-white/90">Comunidad · Hub Providencia</span>
+        <span class="inline-block w-2 h-2 rounded-full bg-provi-400 shrink-0"></span>
+        <span class="tracking-wide uppercase text-[11px] text-white/90 truncate">Hub Providencia</span>
       </div>
-      <div class="flex items-center gap-4 shrink-0">
-        <a href="/totem" class="hover:text-provi-300 flex items-center gap-1.5 transition">
+      <div class="flex items-center gap-3.5 shrink-0">
+        <a href="/totem" class="hover:text-provi-300 flex items-center gap-1 transition">
           <i data-lucide="tablet" class="w-3.5 h-3.5 text-provi-300"></i>
-          <span>Tótem iPad</span>
+          <span>Tótem</span>
         </a>
-        <a href="/admin" class="hover:text-provi-300 flex items-center gap-1.5 transition">
+        <a href="/admin" class="hover:text-provi-300 flex items-center gap-1 transition">
           <i data-lucide="shield" class="w-3.5 h-3.5 text-provi-300"></i>
           <span>Admin</span>
         </a>
@@ -46,9 +47,9 @@
 
   <!-- ============ CABECERA PRINCIPAL AZUL-TURQUESA PROVIDENCIA ============ -->
   <header class="sticky top-0 z-40 bg-provi-500 text-white shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 min-h-[76px] py-3 flex flex-wrap items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-4 min-w-0">
-        <img src="/img/logo-providencia-blanco.png" alt="Providencia Vida Buena" class="h-10 sm:h-12 w-auto object-contain shrink-0">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-3.5 min-w-0">
+        <img src="/img/logo-providencia-blanco.png" alt="Providencia Vida Buena" class="h-9 sm:h-12 w-auto object-contain shrink-0">
         <div class="hidden sm:block h-8 w-px bg-white/30"></div>
         <div class="hidden sm:flex flex-col leading-none">
           <span class="font-black text-base tracking-wide uppercase">Hub Providencia</span>
@@ -59,8 +60,8 @@
         </div>
       </a>
 
-      <!-- Navegación interna (solo tras iniciar sesión, estilo píldora grafito Providencia) -->
-      <nav id="userNavLinks" class="hidden items-center gap-1 bg-black/15 p-1.5 rounded-xl border border-white/15">
+      <!-- Navegación interna DESKTOP (en celular se usa la barra inferior fija súper rápida) -->
+      <nav id="userNavLinks" class="hidden md:items-center gap-1 bg-black/15 p-1.5 rounded-xl border border-white/15">
         <button type="button" onclick="cambiarSeccionPortal('reservar')" id="navBtnReservar"
           class="px-4 py-2 rounded-lg text-sm font-bold transition bg-navy-900 text-white flex items-center gap-2 shadow-sm">
           <i data-lucide="calendar-plus" class="w-4 h-4"></i>
@@ -79,22 +80,22 @@
         </button>
       </nav>
 
-      <!-- Derecha: Logo Universidad Mayor (cuando no hay sesión) o Menú Usuario -->
-      <div class="flex items-center gap-3 shrink-0">
+      <!-- Derecha: Logo UMayor (desktop sin sesión) o Botón Usuario + Salir -->
+      <div class="flex items-center gap-2.5 shrink-0">
         <div id="headerUmayorPill" class="hidden md:flex items-center bg-white rounded-xl px-3 py-1.5 shadow-sm">
-          <img src="/img/logo-umayor.png" alt="Universidad Mayor · Facultad de Ciencias, Ingeniería y Tecnología" class="h-7 w-auto object-contain">
+          <img src="/img/logo-umayor.png" alt="Universidad Mayor" class="h-7 w-auto object-contain">
         </div>
 
         <div id="headerUserBox" class="hidden items-center gap-2">
           <button type="button" onclick="cambiarSeccionPortal('credencial')"
-            class="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3.5 py-2 text-sm font-bold transition">
+            class="inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-bold transition">
             <i data-lucide="user-check" class="w-4 h-4 text-white"></i>
-            <span id="headerUserName" class="truncate max-w-[130px]"></span>
+            <span id="headerUserName" class="truncate max-w-[95px] sm:max-w-[130px]"></span>
           </button>
           <button type="button" onclick="cerrarSesionPortal()" title="Cerrar sesión"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 text-sm font-bold transition shadow-sm">
+            class="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white px-3 py-1.5 sm:px-3.5 sm:py-2 text-xs sm:text-sm font-bold transition shadow-sm">
             <i data-lucide="log-out" class="w-4 h-4 text-provi-300"></i>
-            <span>Salir</span>
+            <span class="hidden sm:inline">Salir</span>
           </button>
         </div>
       </div>
@@ -104,40 +105,39 @@
   <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,410px)]" aria-live="polite"></div>
 
   <!-- =====================================================================
-       PASO 1: LOGIN UNIFICADO (RUT/CORREO + CONTRASEÑA) Y CREAR CUENTA REAL
+       PASO 1: LOGIN RÁPIDO (MÓVIL + WEB) Y CREAR CUENTA (CLAVE 6 DÍGITOS)
   ===================================================================== -->
-  <section id="authGateView" class="flex-1 flex flex-col justify-center items-center px-4 py-8 sm:py-10">
+  <section id="authGateView" class="flex-1 flex flex-col justify-center items-center px-3.5 sm:px-4 py-6 sm:py-10">
     <div class="w-full max-w-md">
       <!-- Encabezado Editorial Estilo Hub Providencia -->
-      <div class="rounded-t-3xl bg-gradient-to-r from-navy-900 via-navy-800 to-provi-700 text-white px-7 py-6 shadow-md relative overflow-hidden">
-        <div class="inline-block bg-provi-500 text-white text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md mb-2">
+      <div class="rounded-t-3xl bg-gradient-to-r from-navy-900 via-navy-800 to-provi-700 text-white px-6 py-5 shadow-md">
+        <div class="inline-block bg-provi-500 text-white text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-md mb-1.5">
           Comunidad
         </div>
         <h1 class="text-2xl sm:text-3xl font-black tracking-tight uppercase">Hub Providencia</h1>
-        <svg class="mt-2" width="54" height="8" viewBox="0 0 54 8" fill="none" aria-hidden="true">
+        <svg class="mt-1.5" width="54" height="8" viewBox="0 0 54 8" fill="none" aria-hidden="true">
           <path d="M1 5.5L5.5 1.5L10 5.5L14.5 1.5L19 5.5L23.5 1.5L28 5.5L32.5 1.5L37 5.5" stroke="#72C1D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="45" cy="4" r="2.6" fill="#FFFFFF"/>
         </svg>
-        <p class="text-xs text-white/75 mt-2 font-medium">Portal de Espacios, Laboratorios y Cowork</p>
       </div>
 
-      <div class="bg-white rounded-b-3xl shadow-card border border-t-0 border-slate-200/90 p-7">
+      <div class="bg-white rounded-b-3xl shadow-card border border-t-0 border-slate-200/90 p-5 sm:p-7">
 
         <!-- Dos Botones Principales: Ingresar | Crear Cuenta -->
-        <div class="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-slate-100 mb-6">
+        <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-slate-100 mb-5">
           <button type="button" id="btnTabLogin" onclick="switchAuthMode('login')"
-            class="py-3 px-4 rounded-xl text-sm sm:text-base font-extrabold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm">
-            <i data-lucide="log-in" class="w-5 h-5"></i>
+            class="touch-btn py-3 px-3 rounded-xl text-sm sm:text-base font-extrabold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm">
+            <i data-lucide="log-in" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             <span>Ingresar</span>
           </button>
           <button type="button" id="btnTabRegistro" onclick="switchAuthMode('registro')"
-            class="py-3 px-4 rounded-xl text-sm sm:text-base font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900">
-            <i data-lucide="user-plus" class="w-5 h-5"></i>
+            class="touch-btn py-3 px-3 rounded-xl text-sm sm:text-base font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900">
+            <i data-lucide="user-plus" class="w-4 h-4 sm:w-5 sm:h-5"></i>
             <span>Crear Cuenta</span>
           </button>
         </div>
 
-        <!-- MODO A: INICIAR SESIÓN -->
+        <!-- MODO A: INICIAR SESIÓN (RUT O CORREO + CLAVE NUMÉRICA 6 DÍGITOS) -->
         <div id="authLoginPanel">
           <form onsubmit="iniciarSesionConRut(event)" class="space-y-4" novalidate>
             <div>
@@ -148,15 +148,15 @@
 
             <div>
               <div class="flex items-center justify-between mb-1.5">
-                <label for="loginPin" class="block text-sm font-bold text-slate-700">Contraseña</label>
+                <label for="loginPin" class="block text-sm font-bold text-slate-700">Clave (6 números)</label>
                 <button type="button" onclick="abrirModalRecuperarWeb()"
                   class="text-xs font-bold text-provi-600 hover:text-provi-700 hover:underline">
                   ¿Olvidaste tu clave?
                 </button>
               </div>
               <div class="relative">
-                <input id="loginPin" type="password" autocomplete="current-password" placeholder="Tu contraseña"
-                  class="w-full rounded-xl border border-slate-300 px-4 py-3.5 pr-12 text-lg font-extrabold text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-500 focus:border-provi-500">
+                <input id="loginPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" placeholder="••••••"
+                  class="w-full rounded-xl border border-slate-300 px-4 py-3.5 pr-12 text-2xl font-black tracking-[0.35em] tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-500 focus:border-provi-500">
                 <button type="button" onclick="togglePassWeb('loginPin','loginEye')"
                   class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 grid place-items-center">
                   <i id="loginEye" data-lucide="eye" class="w-4 h-4"></i>
@@ -165,43 +165,43 @@
             </div>
 
             <button type="submit" id="btnSubmitLogin"
-              class="w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition shadow-md mt-2">
+              class="touch-btn w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition shadow-md mt-2">
               <span>Ingresar</span>
               <i data-lucide="arrow-right" class="w-5 h-5"></i>
             </button>
           </form>
 
           <!-- Accesos rápidos de demostración -->
-          <div class="mt-6 pt-5 border-t border-slate-100">
-            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">Acceso rápido demo</div>
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 text-center">Acceso rápido demo</div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="loginDemoDirecto('15.234.876-2', '123456')"
-                class="rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
-                <div class="font-bold text-sm text-navy-900">Matías Soto</div>
-                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
+                class="touch-btn rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
+                <div class="font-bold text-xs sm:text-sm text-navy-900">Matías Soto</div>
+                <div class="text-[11px] font-mono text-slate-500">123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('18.765.432-7', '123456')"
-                class="rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
-                <div class="font-bold text-sm text-navy-900">Valentina Rojas</div>
-                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
+                class="touch-btn rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
+                <div class="font-bold text-xs sm:text-sm text-navy-900">Valentina Rojas</div>
+                <div class="text-[11px] font-mono text-slate-500">123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('12.345.678-5', '123456')"
-                class="rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
-                <div class="font-bold text-sm text-navy-900">Camila Fuentes</div>
-                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
+                class="touch-btn rounded-xl border border-slate-200 hover:border-provi-500 hover:bg-provi-50/70 p-2.5 text-left transition">
+                <div class="font-bold text-xs sm:text-sm text-navy-900">Camila Fuentes</div>
+                <div class="text-[11px] font-mono text-slate-500">123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('11.111.111-1', '202600')"
-                class="rounded-xl border border-provi-200 bg-provi-50/60 hover:border-provi-500 p-2.5 text-left transition">
-                <div class="font-bold text-sm text-navy-900 flex items-center gap-1">
+                class="touch-btn rounded-xl border border-provi-200 bg-provi-50/60 hover:border-provi-500 p-2.5 text-left transition">
+                <div class="font-bold text-xs sm:text-sm text-navy-900 flex items-center gap-1">
                   <i data-lucide="shield" class="w-3.5 h-3.5 text-provi-600"></i> Admin Hub
                 </div>
-                <div class="text-xs font-mono text-slate-500">Clave: 202600</div>
+                <div class="text-[11px] font-mono text-slate-500">202600</div>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- MODO B: CREAR CUENTA REAL -->
+        <!-- MODO B: CREAR CUENTA REAL (SOLO WEB/CELULAR — CLAVE NUMÉRICA 6 DÍGITOS) -->
         <div id="authRegistroPanel" class="hidden">
           <form id="regForm" onsubmit="registrarIdentidad(event)" novalidate class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
@@ -211,10 +211,10 @@
                   class="w-full rounded-xl border border-slate-300 px-3.5 py-3 tabular font-extrabold text-base focus:outline-none focus:ring-2 focus:ring-provi-500">
               </div>
               <div>
-                <label for="fPin" class="block text-sm font-bold text-slate-700 mb-1">Contraseña (mín. 6)</label>
+                <label for="fPin" class="block text-sm font-bold text-slate-700 mb-1">Clave (6 números)</label>
                 <div class="relative">
-                  <input id="fPin" type="password" autocomplete="new-password" placeholder="Tu clave"
-                    class="w-full rounded-xl border border-slate-300 px-3.5 py-3 pr-10 font-extrabold text-base focus:outline-none focus:ring-2 focus:ring-provi-500">
+                  <input id="fPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="new-password" placeholder="123456"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-3 pr-10 tabular font-black tracking-widest text-base focus:outline-none focus:ring-2 focus:ring-provi-500">
                   <button type="button" onclick="togglePassWeb('fPin','regEye')"
                     class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-500 grid place-items-center">
                     <i id="regEye" data-lucide="eye" class="w-4 h-4"></i>
@@ -278,7 +278,7 @@
             </div>
 
             <button id="btnReg" type="submit"
-              class="w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md mt-2">
+              class="touch-btn w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-lg font-extrabold py-4 px-5 flex items-center justify-center gap-2 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md mt-2">
               <i data-lucide="badge-check" class="w-5 h-5"></i>
               <span id="btnRegTxt">Crear Cuenta</span>
             </button>
@@ -286,52 +286,74 @@
         </div>
 
         <!-- Alianza Institucional Universidad Mayor -->
-        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-center">
-          <img src="/img/logo-umayor.png" alt="Universidad Mayor" class="h-8 w-auto object-contain opacity-90">
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-center">
+          <img src="/img/logo-umayor.png" alt="Universidad Mayor" class="h-7 sm:h-8 w-auto object-contain opacity-90">
         </div>
       </div>
     </div>
   </section>
 
   <!-- =====================================================================
-       PASO 2: PORTAL DEL USUARIO (SOLO VISIBLE DESPUÉS DE INICIAR SESIÓN)
+       PASO 2: PORTAL DEL USUARIO (MOBILE-FIRST + DESCARGA DE QR)
   ===================================================================== -->
-  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full space-y-6">
+  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 pb-24 md:py-8 flex-1 w-full space-y-5 sm:space-y-6">
 
     <!-- Banner Cowork Activo -->
     <div id="portalCoworkBanner"></div>
 
     <!-- ============ SUB-VISTA 1: CATÁLOGO + CALENDARIO + HORAS ============ -->
-    <section id="portalSecReservar" class="space-y-6">
-      <div id="espacios" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    <section id="portalSecReservar" class="space-y-5">
+      <div id="espacios" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
       <div id="agenda"></div>
     </section>
 
     <!-- ============ SUB-VISTA 2: MIS RESERVAS E HISTORIAL (MÁX. 30 DÍAS) ============ -->
-    <section id="portalSecHistorial" class="hidden space-y-6">
+    <section id="portalSecHistorial" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <h2 class="text-2xl font-extrabold text-navy-900">Mis Reservas</h2>
+        <div class="flex items-center gap-2.5">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-navy-900">Mis Reservas</h2>
           <span class="text-xs font-bold bg-provi-100 text-provi-700 rounded-full px-3 py-1">Últimos 30 días</span>
         </div>
         <button type="button" onclick="cambiarSeccionPortal('reservar')"
-          class="rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-sm sm:text-base font-bold px-5 py-3 flex items-center gap-2 transition shadow-sm">
-          <i data-lucide="plus" class="w-5 h-5"></i> Nueva Reserva
+          class="touch-btn rounded-xl bg-provi-500 hover:bg-provi-600 text-white text-sm font-bold px-4 py-2.5 flex items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4"></i> Nueva Reserva
         </button>
       </div>
-      <div id="historialCompletoContainer" class="space-y-4"></div>
+      <div id="historialCompletoContainer" class="space-y-3.5"></div>
     </section>
 
-    <!-- ============ SUB-VISTA 3: MI CREDENCIAL QR ============ -->
+    <!-- ============ SUB-VISTA 3: MI CREDENCIAL QR (CON DESCARGA PNG) ============ -->
     <section id="portalSecCredencial" class="hidden">
-      <div class="max-w-xl mx-auto space-y-6">
+      <div class="max-w-lg mx-auto space-y-5">
         <div id="credencialGrande"></div>
       </div>
     </section>
 
   </main>
 
-  <!-- Modal Real: Recuperar Contraseña con Código al Correo -->
+  <!-- Barra de Navegación Inferior Fija SOLO EN CELULAR (Estilo App Nativa en Navegador) -->
+  <nav id="mobileBottomNav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_20px_rgba(30,37,43,0.08)]">
+    <div class="grid grid-cols-3 h-16 max-w-md mx-auto">
+      <button type="button" id="mobNavReservar" onclick="cambiarSeccionPortal('reservar')"
+        class="touch-btn flex flex-col items-center justify-center gap-0.5 text-provi-600 font-extrabold text-[11px]">
+        <i data-lucide="calendar-plus" class="w-5 h-5"></i>
+        <span>Reservar</span>
+      </button>
+      <button type="button" id="mobNavHistorial" onclick="cambiarSeccionPortal('historial')"
+        class="touch-btn relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold text-[11px]">
+        <i data-lucide="calendar-check" class="w-5 h-5"></i>
+        <span>Mis Reservas</span>
+        <span id="mobBadgeMisActivas" class="hidden absolute top-1.5 right-6 tabular text-[10px] font-black bg-amber-400 text-navy-950 rounded-full min-w-[18px] h-[18px] grid place-items-center px-1">0</span>
+      </button>
+      <button type="button" id="mobNavCredencial" onclick="cambiarSeccionPortal('credencial')"
+        class="touch-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold text-[11px]">
+        <i data-lucide="qr-code" class="w-5 h-5"></i>
+        <span>Mi QR</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Real: Recuperar Clave Numérica con Código al Correo -->
   <div id="modalRecuperarWeb" class="hidden fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-sm grid place-items-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
       <button type="button" onclick="cerrarModalRecuperarWeb()"
@@ -342,7 +364,7 @@
       <div class="w-12 h-12 rounded-2xl bg-provi-500 text-white grid place-items-center mb-3">
         <i data-lucide="key-round" class="w-6 h-6"></i>
       </div>
-      <h3 class="text-2xl font-extrabold text-navy-900">Recuperar Contraseña</h3>
+      <h3 class="text-2xl font-extrabold text-navy-900">Recuperar Clave</h3>
 
       <form id="recWebStep1" onsubmit="solicitarCodigoWeb(event)" class="mt-4 space-y-4">
         <div>
@@ -351,7 +373,7 @@
             class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-base font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-500">
         </div>
         <button type="submit" id="btnRecWebEnviar"
-          class="w-full rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
+          class="touch-btn w-full rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
           <i data-lucide="mail" class="w-5 h-5 text-provi-300"></i>
           <span>Enviar código de 6 dígitos</span>
         </button>
@@ -361,38 +383,36 @@
         <div id="recWebInfoCorreo" class="rounded-xl bg-provi-50 border border-provi-200 p-3.5 text-sm font-semibold text-navy-900"></div>
         <div>
           <label class="block text-sm font-bold text-slate-700 mb-1">Código de 6 dígitos</label>
-          <input id="recWebCodigo" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"
+          <input id="recWebCodigo" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="123456" autocomplete="off"
             class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
         </div>
         <div>
-          <label class="block text-sm font-bold text-slate-700 mb-1">Nueva contraseña (mín. 6 caracteres)</label>
-          <input id="recWebNuevaPass" type="password" placeholder="Nueva contraseña" autocomplete="new-password"
-            class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-base font-bold text-navy-900">
+          <label class="block text-sm font-bold text-slate-700 mb-1">Nueva clave (6 números)</label>
+          <input id="recWebNuevaPass" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="••••••" autocomplete="new-password"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
         </div>
         <button type="submit" id="btnRecWebGuardar"
-          class="w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
+          class="touch-btn w-full rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-          <span>Actualizar contraseña</span>
+          <span>Actualizar clave</span>
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Pie Institucional Co-Branded (Providencia + Universidad Mayor) -->
-  <footer class="bg-white border-t border-slate-200/90 mt-auto">
+  <!-- Pie Institucional (oculto bajo barra móvil si está logueado en pantalla chica) -->
+  <footer class="bg-white border-t border-slate-200/90 mt-auto pb-16 md:pb-0">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3 text-xs font-bold text-slate-500">
+      <div class="flex items-center gap-2.5 text-xs font-bold text-slate-500">
         <span class="inline-block w-2.5 h-2.5 rounded-full bg-provi-500"></span>
         <span>Municipalidad de Providencia · Hub Providencia</span>
       </div>
-      <div class="flex items-center gap-4">
-        <img src="/img/logo-umayor.png" alt="Universidad Mayor · Escuela de Ingeniería" class="h-7 w-auto object-contain">
-      </div>
+      <img src="/img/logo-umayor.png" alt="Universidad Mayor · Escuela de Ingeniería" class="h-7 w-auto object-contain">
     </div>
   </footer>
 
-  <script src="/js/catalogo.js"></script>
-  <script src="/js/identidad.js"></script>
+  <script src="/js/catalogo.js?v=3"></script>
+  <script src="/js/identidad.js?v=3"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       initPortalUsuario();

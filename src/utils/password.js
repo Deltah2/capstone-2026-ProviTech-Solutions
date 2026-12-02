@@ -1,7 +1,7 @@
 /**
- * Utilidades criptográficas de contraseña (scrypt + salt aleatorio por usuario)
- * - Compatible con contraseñas alfanuméricas y PINs de 6+ caracteres
- * - Sin dependencias nativas externas (100% Node.js crypto estándar)
+ * Utilidades criptográficas de clave numérica de 6 dígitos (scrypt + salt aleatorio)
+ * - Clave estrictamente numérica de 6 dígitos (rápida en celular y teclado propio del Tótem)
+ * - 100% Node.js crypto estándar (sin dependencias nativas)
  */
 
 const crypto = require('crypto');
@@ -9,12 +9,9 @@ const crypto = require('crypto');
 const SCRYPT_PREFIX = 'scrypt$';
 
 function validarPassword(plain) {
-  const str = String(plain ?? '');
-  if (str.length < 6) {
-    return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
-  }
-  if (str.length > 64) {
-    return { ok: false, error: 'La contraseña no puede superar los 64 caracteres.' };
+  const str = String(plain ?? '').trim();
+  if (!/^\d{6}$/.test(str)) {
+    return { ok: false, error: 'La clave debe ser solo numérica de 6 dígitos (ej: 123456).' };
   }
   return { ok: true, value: str };
 }
@@ -27,7 +24,7 @@ function hashPassword(plain) {
 
 function verifyPassword(plain, userDoc) {
   if (!userDoc || plain === undefined || plain === null) return false;
-  const candidate = String(plain);
+  const candidate = String(plain).trim();
 
   // 1. Verificar contra password_hash seguro (scrypt)
   if (typeof userDoc.password_hash === 'string' && userDoc.password_hash.startsWith(SCRYPT_PREFIX)) {
@@ -44,15 +41,12 @@ function verifyPassword(plain, userDoc) {
     }
   }
 
-  // 2. Compatibilidad con cuentas semilla o antiguas que solo tenían campo pin
-  if (userDoc.pin !== undefined && userDoc.pin !== null) {
-    const a = Buffer.from(candidate);
-    const b = Buffer.from(String(userDoc.pin));
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
-  }
-
-  return false;
+  // 2. Compatibilidad con cuentas antiguas que tenían campo pin o fueron creadas antes de activar claves (default 123456)
+  const legacyPin = userDoc.pin !== undefined && userDoc.pin !== null ? String(userDoc.pin) : '123456';
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(legacyPin);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 function hashOtpCode(code, salt = '') {

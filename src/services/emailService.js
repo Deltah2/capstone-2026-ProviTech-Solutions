@@ -62,19 +62,68 @@ async function getSmtpPublicStatus() {
 async function saveSmtpSettings({ host, port, secure, user, pass, from }) {
   const db = getDB();
   const existing = await getStoredSmtpConfig();
+  const cleanUser = String(user || '').trim();
+  let cleanHost = String(host || '').trim();
+  let cleanPort = Number(port || 0);
+  let cleanSecure = secure;
+
+  // Autodetectar servidor SMTP si el usuario solo ingresó su correo (Gmail / Outlook / Hotmail)
+  if (!cleanHost && cleanUser.includes('@')) {
+    const dom = cleanUser.split('@')[1].toLowerCase();
+    if (dom === 'gmail.com') {
+      cleanHost = 'smtp.gmail.com';
+      cleanPort = cleanPort || 465;
+      cleanSecure = true;
+    } else if (dom === 'hotmail.com' || dom === 'outlook.com' || dom === 'live.com') {
+      cleanHost = 'smtp-mail.outlook.com';
+      cleanPort = cleanPort || 587;
+      cleanSecure = false;
+    }
+  }
+
+  cleanPort = cleanPort || 465;
+  cleanSecure = cleanSecure !== undefined ? Boolean(cleanSecure) : cleanPort === 465;
+
   const doc = {
     _id: 'smtp',
-    host: String(host || '').trim(),
-    port: Number(port || 465),
-    secure: Boolean(secure),
-    user: String(user || '').trim(),
+    host: cleanHost,
+    port: cleanPort,
+    secure: cleanSecure,
+    user: cleanUser,
     // Si dejan contraseña en blanco al editar otros campos, conservar la existente
     pass: pass !== undefined && String(pass).trim() !== '' ? String(pass).trim() : existing?.pass || '',
     from: String(from || '').trim(),
     actualizado_en: new Date().toISOString()
   };
   await db.collection('configuracion_sistema').replaceOne({ _id: 'smtp' }, doc, { upsert: true });
-  return getSmtpPublicStatus();
+
+  const status = await getSmtpPublicStatus();
+  let verified = false;
+  let verifyError = null;
+
+  if (status.configured) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: doc.host,
+        port: doc.port,
+        secure: doc.secure,
+        auth: { user: doc.user, pass: doc.pass },
+        connectionTimeout: 8000,
+        greetingTimeout: 8000
+      });
+      await transporter.verify();
+      verified = true;
+    } catch (err) {
+      verified = false;
+      verifyError = err.message;
+      if (/535|Username and Password not accepted|Invalid login/i.test(verifyError)) {
+        verifyError =
+          'Autenticación rechazada por el servidor de correo. En Gmail debes usar una "Contraseña de aplicación" de 16 caracteres (no tu clave normal).';
+      }
+    }
+  }
+
+  return { ...status, verified, verifyError };
 }
 
 async function getTransporter() {

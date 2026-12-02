@@ -32,29 +32,30 @@ app.use(express.urlencoded({ extended: true }));
 // Montar API REST
 app.use('/api', createApiRouter(io));
 
-// Servir archivos estáticos desde public/
-app.use(express.static(PUBLIC_DIR));
+// Servir archivos estáticos desde public/ sin caché obsoleto en móviles/iPad WKWebView
+app.use(
+  express.static(PUBLIC_DIR, {
+    etag: true,
+    maxAge: 0,
+    setHeaders: (res, filePath) => {
+      if (/\.(html|js|css)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      }
+    }
+  })
+);
+
+function sendFreshHtml(res, filename) {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(PUBLIC_DIR, filename));
+}
 
 // Rutas de páginas multipágina (MPA)
-app.get('/', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
-});
-
-app.get('/catalogo', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'catalogo.html'));
-});
-
-app.get('/totem', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'totem.html'));
-});
-
-app.get('/admin', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'admin.html'));
-});
-
-app.get('/poster', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'poster.html'));
-});
+app.get('/', (req, res) => sendFreshHtml(res, 'index.html'));
+app.get('/catalogo', (req, res) => sendFreshHtml(res, 'catalogo.html'));
+app.get('/totem', (req, res) => sendFreshHtml(res, 'totem.html'));
+app.get('/admin', (req, res) => sendFreshHtml(res, 'admin.html'));
+app.get('/poster', (req, res) => sendFreshHtml(res, 'poster.html'));
 
 // Socket.IO: sincronización de reloj del servidor y eventos en tiempo real
 io.on('connection', (socket) => {

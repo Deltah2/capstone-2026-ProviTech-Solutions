@@ -14,8 +14,8 @@
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/shared.js"></script>
-  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/shared.js?v=3"></script>
+  <link rel="stylesheet" href="/css/app.css?v=3">
 </head>
 <body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F5F7F9]">
 
@@ -61,6 +61,11 @@
         <div class="hidden md:flex items-center bg-white rounded-xl px-2.5 py-1 shadow-sm">
           <img src="/img/logo-umayor.png" alt="Universidad Mayor" class="h-6 w-auto object-contain">
         </div>
+        <button type="button" onclick="abrirQrPortalAdmin()" id="btnAdminQrPortal"
+          class="hidden rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white items-center gap-1.5 transition" title="QR Portal Web para vecinos e inspectores">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">QR Portal</span>
+        </button>
         <button type="button" onclick="resetDemoGlobal()" id="btnAdminReset"
           class="hidden rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white items-center gap-1.5 transition" title="Restaurar datos demo">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
@@ -348,10 +353,22 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-black text-navy-900 text-lg flex items-center gap-2">
               <i data-lucide="mail" class="w-5 h-5 text-provi-600"></i>
-              <span>Correo Electrónico (SMTP)</span>
+              <span>Correo Electrónico Real (SMTP)</span>
             </h3>
             <span id="smtpStatusBadge" class="text-xs font-extrabold rounded-full px-3 py-1 border"></span>
           </div>
+
+          <!-- Presets en 1 clic -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-slate-400">Plantilla rápida:</span>
+            <button type="button" onclick="aplicarPresetSmtp('gmail')" class="rounded-lg bg-slate-100 hover:bg-provi-50 hover:text-provi-700 border border-slate-200 px-3 py-1 text-xs font-extrabold transition">Gmail</button>
+            <button type="button" onclick="aplicarPresetSmtp('outlook')" class="rounded-lg bg-slate-100 hover:bg-provi-50 hover:text-provi-700 border border-slate-200 px-3 py-1 text-xs font-extrabold transition">Outlook / Hotmail</button>
+            <button type="button" onclick="aplicarPresetSmtp('brevo')" class="rounded-lg bg-slate-100 hover:bg-provi-50 hover:text-provi-700 border border-slate-200 px-3 py-1 text-xs font-extrabold transition">Brevo (300/día gratis)</button>
+          </div>
+          <div id="smtpHelpTip" class="text-xs font-semibold text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2.5">
+            Para enviar correos reales a Gmail/Hotmail, elige un proveedor, ingresa tu correo y tu <strong>Contraseña de Aplicación</strong> (en Gmail se genera en <em>myaccount.google.com/apppasswords</em>).
+          </div>
+          <div id="smtpVerifyResult" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold border"></div>
 
           <form onsubmit="guardarSmtpAdmin(event)" class="grid sm:grid-cols-2 gap-3">
             <div>
@@ -371,20 +388,20 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">Correo emisor</label>
-              <input id="smtpUser" type="email" placeholder="hub@gmail.com" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold">
+              <input id="smtpUser" type="email" placeholder="tucorreo@gmail.com" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Clave de aplicación</label>
-              <input id="smtpPass" type="password" placeholder="•••• •••• •••• ••••" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Contraseña de aplicación / Clave SMTP</label>
+              <input id="smtpPass" type="password" placeholder="xxxx xxxx xxxx xxxx" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold">
             </div>
             <div class="sm:col-span-2 flex flex-wrap gap-2 pt-1">
-              <button type="submit" class="touch-btn rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold px-5 py-2.5 text-xs flex items-center gap-2">
-                <i data-lucide="save" class="w-4 h-4 text-provi-300"></i> Guardar SMTP
+              <button type="submit" id="btnGuardarSmtp" class="touch-btn rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold px-5 py-2.5 text-xs flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4 text-provi-300"></i> Guardar y Verificar
               </button>
               <div class="flex-1 flex gap-2 min-w-[220px]">
-                <input id="smtpTestEmail" type="email" placeholder="Correo para prueba…" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
-                <button type="button" onclick="enviarPruebaSmtpAdmin()" class="touch-btn rounded-xl bg-provi-600 hover:bg-provi-700 text-white font-extrabold px-4 py-2 text-xs">
-                  Probar
+                <input id="smtpTestEmail" type="email" placeholder="Correo destino para prueba real…" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
+                <button type="button" onclick="enviarPruebaSmtpAdmin()" class="touch-btn rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold px-4 py-2 text-xs">
+                  Enviar Prueba
                 </button>
               </div>
             </div>
@@ -488,6 +505,6 @@
     </div>
   </footer>
 
-  <script src="/js/admin.js"></script>
+  <script src="/js/admin.js?v=3"></script>
 </body>
 </html>

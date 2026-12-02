@@ -114,10 +114,10 @@ async function autenticarPin(ev) {
 
     $('pinGate')?.classList.add('hidden');
     $('adminDashboard')?.classList.remove('hidden');
-    $('btnAdminReset')?.classList.remove('hidden');
-    $('btnAdminReset')?.classList.add('inline-flex');
-    $('btnAdminLock')?.classList.remove('hidden');
-    $('btnAdminLock')?.classList.add('inline-flex');
+    ['btnAdminQrPortal', 'btnAdminReset', 'btnAdminLock'].forEach((id) => {
+      $(id)?.classList.remove('hidden');
+      $(id)?.classList.add('inline-flex');
+    });
 
     await cargarDashboardAdmin();
   } catch (err) {
@@ -136,8 +136,7 @@ function cerrarSesionAdmin() {
   if ($('pinInput')) $('pinInput').value = '';
   $('adminDashboard')?.classList.add('hidden');
   $('pinGate')?.classList.remove('hidden');
-  $('btnAdminReset')?.classList.add('hidden');
-  $('btnAdminLock')?.classList.add('hidden');
+  ['btnAdminQrPortal', 'btnAdminReset', 'btnAdminLock'].forEach((id) => $(id)?.classList.add('hidden'));
 }
 
 async function cargarDashboardAdmin() {
@@ -939,7 +938,8 @@ function renderTablaUsuariosAdmin() {
           <th class="py-2.5 px-3">RUT</th>
           <th class="py-2.5 px-3">Perfil</th>
           <th class="py-2.5 px-3">Comuna / Rubro</th>
-          <th class="py-2.5 px-3 text-center">Estado</th>
+          <th class="py-2.5 px-3 text-center">Ubicación ahora</th>
+          <th class="py-2.5 px-3 text-center">Reservas (30d)</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
@@ -962,9 +962,12 @@ function renderTablaUsuariosAdmin() {
                 ${
                   u.en_cowork_ahora
                     ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold bg-emerald-100 text-emerald-800 rounded-full px-2.5 py-0.5">En Cowork</span>`
-                    : `<span class="text-xs font-bold text-slate-400 tabular">${u.reservas_30d || 0} res (30d)</span>`
+                    : u.en_sala_ahora
+                      ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold bg-provi-100 text-provi-800 rounded-full px-2.5 py-0.5">En ${esc(u.en_sala_ahora.replace('Laboratorio ', ''))}</span>`
+                      : `<span class="inline-flex items-center text-xs font-semibold bg-slate-100 text-slate-500 rounded-full px-2.5 py-0.5">Fuera del Hub</span>`
                 }
               </td>
+              <td class="py-3 px-3 text-center font-extrabold tabular text-navy-900">${u.reservas_30d || 0}</td>
             </tr>`
           )
           .join('')}
@@ -1062,8 +1065,68 @@ function renderSistemaView() {
   renderInspectorNoSQL();
 }
 
+function aplicarPresetSmtp(tipo) {
+  const presets = {
+    gmail: {
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      tip: 'Gmail: activa verificación en 2 pasos y crea una Contraseña de Aplicación de 16 caracteres en myaccount.google.com/apppasswords.'
+    },
+    outlook: {
+      host: 'smtp-mail.outlook.com',
+      port: 587,
+      secure: false,
+      tip: 'Outlook / Hotmail: usa puerto 587 sin SSL directo (STARTTLS). Nota: Microsoft bloquea contraseñas normales en varias cuentas; si falla, Gmail o Brevo funcionan al instante.'
+    },
+    brevo: {
+      host: 'smtp-relay.brevo.com',
+      port: 587,
+      secure: false,
+      tip: 'Brevo (gratis hasta 300 correos reales/día): crea cuenta en brevo.com → SMTP & API → pega tu correo login y tu clave SMTP.'
+    }
+  };
+  const p = presets[tipo];
+  if (!p) return;
+  if ($('smtpHost')) $('smtpHost').value = p.host;
+  if ($('smtpPort')) $('smtpPort').value = p.port;
+  if ($('smtpSecure')) $('smtpSecure').checked = p.secure;
+  if ($('smtpHelpTip')) $('smtpHelpTip').textContent = p.tip;
+}
+
+async function abrirQrPortalAdmin() {
+  try {
+    const res = await apiFetch('/api/qr-portal');
+    const body = $('modalAdminDetalleBody');
+    if (body) {
+      body.innerHTML = `
+        <div class="text-center space-y-4 py-2">
+          <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-3 py-1">
+            Acceso Vecinos e Inspectores
+          </div>
+          <h3 class="text-2xl font-black text-navy-900">QR Portal Web Hub Providencia</h3>
+          <div class="mx-auto w-60 h-60 p-3 rounded-2xl border-2 border-slate-200 bg-white grid place-items-center">
+            ${res.qr_svg || ''}
+          </div>
+          <div class="text-xs font-mono font-bold text-slate-500 break-all">${esc(res.url || window.location.origin)}</div>
+          <a href="${esc(res.qr_data_url || '#')}" download="QR-Portal-HubProvidencia.png"
+            class="inline-flex items-center gap-2 rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold px-5 py-3 text-sm shadow">
+            <i data-lucide="download" class="w-4 h-4"></i> Descargar QR para imprimir
+          </a>
+        </div>`;
+      $('modalAdminDetalle')?.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
 async function guardarSmtpAdmin(ev) {
   if (ev) ev.preventDefault();
+  const btn = $('btnGuardarSmtp');
+  const resBox = $('smtpVerifyResult');
+  if (btn) btn.disabled = true;
   try {
     const res = await apiFetch('/api/admin/smtp/config', {
       method: 'POST',
@@ -1076,11 +1139,30 @@ async function guardarSmtpAdmin(ev) {
         pass: $('smtpPass')?.value.trim()
       })
     });
-    toast('SMTP guardado', res.smtp.configured ? 'Envío real activado.' : 'Modo Ethereal activo.', 'ok');
+    if (resBox) {
+      resBox.classList.remove('hidden');
+      if (res.verified) {
+        resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-emerald-50 border-emerald-200 text-emerald-800';
+        resBox.textContent = '✅ Conexión SMTP verificada con éxito. Los correos reales (bienvenida y recuperación) ya se enviarán a cualquier bandeja.';
+      } else if (res.verifyError) {
+        resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-rose-50 border-rose-200 text-rose-800';
+        resBox.textContent = `❌ Guardado, pero el servidor SMTP rechazó la conexión: ${res.verifyError}`;
+      } else {
+        resBox.className = 'rounded-xl px-3.5 py-2.5 text-xs font-bold border bg-amber-50 border-amber-200 text-amber-900';
+        resBox.textContent = '⚠️ Faltan campos SMTP (servidor, correo y clave). Sigue activo el modo de pruebas Ethereal.';
+      }
+    }
+    toast(
+      res.verified ? 'SMTP real verificado' : 'SMTP guardado con observaciones',
+      res.verifyError || (res.verified ? 'Envío real activado.' : 'Revisa los datos ingresados.'),
+      res.verified ? 'ok' : 'warn'
+    );
     if ($('smtpPass')) $('smtpPass').value = '';
     await cargarDashboardAdmin();
   } catch (err) {
     toast('Error SMTP', err.message, 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
