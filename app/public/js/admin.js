@@ -16,6 +16,8 @@ const AdminState = {
   subTabTraz: 'reservas', // 'reservas' | 'bitacora'
   jsonTab: 'reservas_trazabilidad',
   dashboardData: null,
+  camarasLive: {}, // { [espacio_id]: meta + ultimo frame }
+  camaraActivaEspacio: null,
   charts: {
     diario: null,
     mensual: null,
@@ -202,6 +204,13 @@ function renderDashboardAdminUI() {
 
   renderSalasEnVivo(data.salasEnVivo || []);
   renderCoworkEnVivo(data.coworkEnVivo || {});
+  if (Array.isArray(data.camarasEnVivo)) {
+    data.camarasEnVivo.forEach((c) => {
+      AdminState.camarasLive[c.espacio_id] = { ...(AdminState.camarasLive[c.espacio_id] || {}), ...c };
+      if (!AdminState.camaraActivaEspacio) AdminState.camaraActivaEspacio = c.espacio_id;
+    });
+  }
+  renderCamaraAdminPanel();
 
   if (AdminState.tabActual === 'estadisticas') {
     renderChartsAdmin(data.estadisticas);
@@ -1095,23 +1104,32 @@ function aplicarPresetSmtp(tipo) {
 }
 
 async function abrirQrPortalAdmin() {
+  await mostrarQrRutaAdmin('portal', 'QR Portal Web Hub Providencia', 'Acceso Vecinos e Inspectores');
+}
+
+async function abrirQrCamaraAdmin() {
+  await mostrarQrRutaAdmin('camara', 'Conectar Cámara IA en iPhone', 'Escanea con tu iPhone / Celular');
+}
+
+async function mostrarQrRutaAdmin(ruta, titulo, badge) {
   try {
-    const res = await apiFetch('/api/qr-portal');
+    const q = ruta === 'camara' ? '?ruta=camara' : '';
+    const res = await apiFetch('/api/qr-portal' + q);
     const body = $('modalAdminDetalleBody');
     if (body) {
       body.innerHTML = `
         <div class="text-center space-y-4 py-2">
           <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-3 py-1">
-            Acceso Vecinos e Inspectores
+            ${esc(badge)}
           </div>
-          <h3 class="text-2xl font-black text-navy-900">QR Portal Web Hub Providencia</h3>
+          <h3 class="text-2xl font-black text-navy-900">${esc(titulo)}</h3>
           <div class="mx-auto w-60 h-60 p-3 rounded-2xl border-2 border-slate-200 bg-white grid place-items-center">
             ${res.qr_svg || ''}
           </div>
           <div class="text-xs font-mono font-bold text-slate-500 break-all">${esc(res.url || window.location.origin)}</div>
-          <a href="${esc(res.qr_data_url || '#')}" download="QR-Portal-HubProvidencia.png"
+          <a href="${esc(res.qr_data_url || '#')}" download="QR-${esc(ruta)}-HubProvidencia.png"
             class="inline-flex items-center gap-2 rounded-xl bg-provi-500 hover:bg-provi-600 text-white font-extrabold px-5 py-3 text-sm shadow">
-            <i data-lucide="download" class="w-4 h-4"></i> Descargar QR para imprimir
+            <i data-lucide="download" class="w-4 h-4"></i> Descargar QR
           </a>
         </div>`;
       $('modalAdminDetalle')?.classList.remove('hidden');
@@ -1120,6 +1138,135 @@ async function abrirQrPortalAdmin() {
   } catch (err) {
     toast('Error', err.message, 'bad');
   }
+}
+
+/* ---- Streaming Cámara IA + Comparativa QR vs Cámara en Vivo ---- */
+function handleCamaraStreamEvent(payload) {
+  if (!payload || !payload.espacio_id) return;
+  AdminState.camarasLive[payload.espacio_id] = payload;
+  AdminState.camaraActivaEspacio = payload.espacio_id;
+
+  const img = $('admCamStreamImg');
+  const empty = $('admCamEmptyBox');
+  if (img && payload.frame) {
+    img.src = payload.frame;
+    img.classList.remove('hidden');
+    empty?.classList.add('hidden');
+  }
+  renderCamaraAdminPanel();
+}
+
+function handleCamaraStopEvent(payload) {
+  if (payload?.espacio_id) {
+    delete AdminState.camarasLive[payload.espacio_id];
+  }
+  const restantes = Object.keys(AdminState.camarasLive);
+  AdminState.camaraActivaEspacio = restantes[0] || null;
+  if (!AdminState.camaraActivaEspacio) {
+    $('admCamStreamImg')?.classList.add('hidden');
+    $('admCamEmptyBox')?.classList.remove('hidden');
+  }
+  renderCamaraAdminPanel();
+}
+
+function renderCamaraAdminPanel() {
+  const pill = $('admCamLivePill');
+  const dot = $('admCamLiveDot');
+  const txt = $('admCamLiveTxt');
+  const panel = $('admCamStatsPanel');
+  if (!panel) return;
+
+  const espId = AdminState.camaraActivaEspacio;
+  const cam = espId ? AdminState.camarasLive[espId] : null;
+  const activa = Boolean(cam && Date.now() - (cam.ultimo_ts || 0) < 15000);
+
+  if (!activa) {
+    if (pill) pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-white/10 text-white/70 rounded-full px-2.5 py-0.5';
+    if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+    if (txt) txt.textContent = 'En espera';
+    $('admCamStreamImg')?.classList.add('hidden');
+    $('admCamEmptyBox')?.classList.remove('hidden');
+    panel.innerHTML = `
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 text-xs text-white/65 font-semibold space-y-2">
+        <div>Cuando conectes tu iPhone en <strong>/camara</strong>, aquí verás:</div>
+        <ul class="space-y-1 text-white/80">
+          <li>• Streaming en vivo con recuadros de seguimiento por persona</li>
+          <li>• Diferenciación automática de personas vs. objetos</li>
+          <li>• Comparación real vs. registros de QR/Tótem (alerta de eventos)</li>
+        </ul>
+      </div>`;
+    return;
+  }
+
+  if (pill) pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-rose-500/20 text-rose-200 border border-rose-400/40 rounded-full px-2.5 py-0.5';
+  if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+  if (txt) txt.textContent = `EN VIVO · ${cam.espacio_nombre || cam.espacio_id}`;
+
+  // Obtener conteo actual por QR/Tótem en ese mismo espacio
+  let qrCount = 0;
+  if (AdminState.dashboardData) {
+    if (cam.espacio_id === 'cowork') {
+      qrCount = AdminState.dashboardData.coworkEnVivo?.dentroAhora || 0;
+    } else {
+      const s = (AdminState.dashboardData.salasEnVivo || []).find((x) => x.espacio_id === cam.espacio_id);
+      qrCount = s ? s.en_uso_count || 0 : 0;
+    }
+  }
+
+  const diffSinQr = Math.max(0, (cam.personas || 0) - qrCount);
+  const modoLabel =
+    cam.modo_privacidad === 'ley_21719_blur'
+      ? 'Ley 21.719 · Difuminado'
+      : cam.modo_privacidad === 'solo_siluetas'
+        ? 'Ley 21.719 · Solo Mapa'
+        : 'Demo Video + Recuadros';
+
+  panel.innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 text-center">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">Cámara IA Ahora</div>
+        <div class="text-4xl font-black tabular text-emerald-300 mt-1">${cam.personas || 0}</div>
+        <div class="text-[11px] font-bold text-white/70 mt-0.5">personas en ${esc(cam.espacio_nombre || cam.espacio_id)}</div>
+      </div>
+      <div class="rounded-2xl bg-provi-500/15 border border-provi-400/40 p-4 text-center">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-provi-200">Check-in QR / Tótem</div>
+        <div class="text-4xl font-black tabular text-white mt-1">${qrCount}</div>
+        <div class="text-[11px] font-bold text-white/70 mt-0.5">registrados</div>
+      </div>
+    </div>
+
+    ${
+      diffSinQr > 0
+        ? `<div class="rounded-2xl bg-amber-400/15 border border-amber-300/40 px-4 py-3 text-xs font-extrabold text-amber-200 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 shrink-0"></i>
+            <span>+${diffSinQr} persona${diffSinQr === 1 ? '' : 's'} detectada${diffSinQr === 1 ? '' : 's'} sin check-in QR (posible evento o ingreso libre)</span>
+          </div>`
+        : `<div class="rounded-2xl bg-white/5 border border-white/10 px-4 py-2.5 text-xs font-bold text-emerald-200 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+            <span>Aforo consistente con los registros del Tótem</span>
+          </div>`
+    }
+
+    <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 text-xs space-y-1.5">
+      <div class="flex justify-between">
+        <span class="text-white/60 font-semibold">Objetos ignorados:</span>
+        <strong class="text-amber-300 tabular">${cam.objetos_ignorados || 0}${
+    Array.isArray(cam.clases_ignoradas) && cam.clases_ignoradas.length
+      ? ` (${esc(cam.clases_ignoradas.join(', '))})`
+      : ''
+  }</strong>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-white/60 font-semibold">Modo Privacidad:</span>
+        <strong class="text-provi-300">${esc(modoLabel)}</strong>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-white/60 font-semibold">Almacenamiento:</span>
+        <strong class="text-emerald-300">0% guardado (Solo RAM)</strong>
+      </div>
+    </div>`;
+
+  if (window.lucide) window.lucide.createIcons();
 }
 
 async function guardarSmtpAdmin(ev) {
@@ -1337,6 +1484,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     onDemoReset: () => {
       if (AdminState.autenticado) cargarDashboardAdmin();
+    },
+    onCamaraStream: (payload) => {
+      if (AdminState.autenticado) handleCamaraStreamEvent(payload);
+    },
+    onCamaraStop: (payload) => {
+      if (AdminState.autenticado) handleCamaraStopEvent(payload);
     }
   });
 });

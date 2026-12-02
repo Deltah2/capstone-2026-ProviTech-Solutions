@@ -65,7 +65,7 @@ const {
 const { registrarEventoAuditoria } = require('../services/auditService');
 const { consolidarYPurgarAntiguos } = require('../services/retentionService');
 
-function createApiRouter(io) {
+function createApiRouter(io, getCamarasEnVivo = () => []) {
   const router = express.Router();
 
   // Helper para generar QR real (SVG y DataURL) a partir del token opaco (nunca el RUT)
@@ -252,12 +252,13 @@ function createApiRouter(io) {
     });
   });
 
-  // Genera QR en vivo de la URL del Portal Web (útil en Tótem y Admin para inspectores y vecinos)
+  // Genera QR en vivo de la URL del Portal Web o Cámara IA
   router.get('/qr-portal', async (req, res) => {
     try {
       const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
       const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
-      const portalUrl = `${proto}://${host}/`;
+      const target = req.query.ruta === 'camara' ? '/camara' : '/';
+      const portalUrl = `${proto}://${host}${target}`;
       const qr = await buildQrAssets(portalUrl);
       res.json({
         ok: true,
@@ -266,7 +267,7 @@ function createApiRouter(io) {
         qr_data_url: qr.dataUrl
       });
     } catch (err) {
-      res.status(500).json({ ok: false, error: 'No se pudo generar QR del portal.' });
+      res.status(500).json({ ok: false, error: 'No se pudo generar QR.' });
     }
   });
 
@@ -2007,6 +2008,7 @@ function createApiRouter(io) {
           }
         },
         bitacora,
+        camarasEnVivo: typeof getCamarasEnVivo === 'function' ? getCamarasEnVivo() : [],
         smtp: smtpStatus,
         correos: correosResumen,
         colecciones: {

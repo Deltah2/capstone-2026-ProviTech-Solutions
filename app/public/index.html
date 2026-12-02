@@ -14,10 +14,10 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/shared.js?v=3"></script>
-  <link rel="stylesheet" href="/css/app.css?v=3">
+  <script src="/js/shared.js?v=4"></script>
+  <link rel="stylesheet" href="/css/app.css?v=4">
 </head>
-<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F5F7F9] text-base">
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F5F7F9] text-base overflow-x-hidden">
 
   <!-- Banner de Desconexión Automática -->
   <div id="offlineBanner" class="hidden bg-rose-600 text-white text-sm font-bold py-2.5 px-4 text-center flex items-center justify-center gap-2">
@@ -296,14 +296,14 @@
   <!-- =====================================================================
        PASO 2: PORTAL DEL USUARIO (MOBILE-FIRST + DESCARGA DE QR)
   ===================================================================== -->
-  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-3.5 sm:px-6 pt-5 pb-24 md:py-8 flex-1 w-full space-y-5 sm:space-y-6">
+  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-24 md:py-8 flex-1 w-full space-y-4 sm:space-y-6 overflow-x-hidden">
 
     <!-- Banner Cowork Activo -->
     <div id="portalCoworkBanner"></div>
 
     <!-- ============ SUB-VISTA 1: CATÁLOGO + CALENDARIO + HORAS ============ -->
-    <section id="portalSecReservar" class="space-y-5">
-      <div id="espacios" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"></div>
+    <section id="portalSecReservar" class="space-y-4 sm:space-y-6">
+      <div id="espacios" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
       <div id="agenda"></div>
     </section>
 
@@ -411,8 +411,8 @@
     </div>
   </footer>
 
-  <script src="/js/catalogo.js?v=3"></script>
-  <script src="/js/identidad.js?v=3"></script>
+  <script src="/js/catalogo.js?v=4"></script>
+  <script src="/js/identidad.js?v=4"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       initPortalUsuario();

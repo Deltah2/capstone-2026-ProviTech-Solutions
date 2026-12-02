@@ -381,6 +381,14 @@ function initRealtimeSocket(handlers = {}) {
     if (typeof handlers.onConfigChange === 'function') handlers.onConfigChange(payload);
   });
 
+  socketInstance.on('camara_stream_update', (payload) => {
+    if (typeof handlers.onCamaraStream === 'function') handlers.onCamaraStream(payload);
+  });
+
+  socketInstance.on('camara_desconectada', (payload) => {
+    if (typeof handlers.onCamaraStop === 'function') handlers.onCamaraStop(payload);
+  });
+
   setInterval(() => {
     if (socketInstance && socketInstance.connected) {
       socketInstance.emit('ping_clock', (res) => {
