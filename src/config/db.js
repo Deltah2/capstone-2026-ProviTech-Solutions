@@ -4,6 +4,12 @@
  *  - usuarios
  *  - espacios_reglas
  *  - reservas_trazabilidad
+ *  - visitas_cowork
+ *  - codigos_recuperacion
+ *  - notificaciones_correo
+ *  - estadisticas_mensuales
+ *  - eventos_auditoria
+ *  - configuracion_sistema
  */
 
 const fs = require('fs');
@@ -12,6 +18,18 @@ const { MongoClient } = require('mongodb');
 
 const DATA_DIR = path.join(__dirname, '..', '..', '.data');
 const DATA_FILE = path.join(DATA_DIR, 'hub_providencia_nosql.json');
+
+const DEFAULT_COLLECTIONS = [
+  'usuarios',
+  'espacios_reglas',
+  'reservas_trazabilidad',
+  'visitas_cowork',
+  'codigos_recuperacion',
+  'notificaciones_correo',
+  'estadisticas_mensuales',
+  'eventos_auditoria',
+  'configuracion_sistema'
+];
 
 let dbInstance = null;
 let mongoClient = null;
@@ -41,13 +59,25 @@ function getEngineInfo() {
    MOTOR DOCUMENTAL NOSQL EMBEBIDO (API 100% COMPATIBLE CON MONGODB DRIVER)
    Se activa automáticamente si mongod local no está instalado/corriendo.
 ===================================================================== */
+function getNestedValue(doc, key) {
+  if (!key.includes('.')) return doc[key];
+  return key.split('.').reduce((acc, k) => (acc !== null && acc !== undefined ? acc[k] : undefined), doc);
+}
+
 function matchesFilter(doc, filter = {}) {
   for (const [key, cond] of Object.entries(filter)) {
-    const val = key.includes('.')
-      ? key.split('.').reduce((acc, k) => (acc ? acc[k] : undefined), doc)
-      : doc[key];
+    if (key === '$or' && Array.isArray(cond)) {
+      if (!cond.some((sub) => matchesFilter(doc, sub))) return false;
+      continue;
+    }
+    if (key === '$and' && Array.isArray(cond)) {
+      if (!cond.every((sub) => matchesFilter(doc, sub))) return false;
+      continue;
+    }
 
-    if (cond && typeof cond === 'object' && !Array.isArray(cond)) {
+    const val = getNestedValue(doc, key);
+
+    if (cond && typeof cond === 'object' && !Array.isArray(cond) && !(cond instanceof RegExp)) {
       if ('$in' in cond && !cond.$in.includes(val)) return false;
       if ('$nin' in cond && cond.$nin.includes(val)) return false;
       if ('$ne' in cond && val === cond.$ne) return false;
@@ -55,6 +85,13 @@ function matchesFilter(doc, filter = {}) {
       if ('$lt' in cond && !(val !== null && val !== undefined && val < cond.$lt)) return false;
       if ('$gte' in cond && !(val !== null && val !== undefined && val >= cond.$gte)) return false;
       if ('$gt' in cond && !(val !== null && val !== undefined && val > cond.$gt)) return false;
+      if ('$exists' in cond && Boolean(val !== undefined) !== Boolean(cond.$exists)) return false;
+      if ('$regex' in cond) {
+        const re = cond.$regex instanceof RegExp ? cond.$regex : new RegExp(cond.$regex, cond.$options || '');
+        if (!re.test(String(val ?? ''))) return false;
+      }
+    } else if (cond instanceof RegExp) {
+      if (!cond.test(String(val ?? ''))) return false;
     } else if (val !== cond) {
       return false;
     }
@@ -62,20 +99,35 @@ function matchesFilter(doc, filter = {}) {
   return true;
 }
 
+function setNestedValue(doc, key, value) {
+  if (!key.includes('.')) {
+    doc[key] = value;
+    return;
+  }
+  const parts = key.split('.');
+  let cur = doc;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+    cur = cur[parts[i]];
+  }
+  cur[parts[parts.length - 1]] = value;
+}
+
 function applyUpdate(doc, update = {}) {
   if (update.$set) {
     for (const [k, v] of Object.entries(update.$set)) {
-      if (k.includes('.')) {
-        const parts = k.split('.');
-        let cur = doc;
-        for (let i = 0; i < parts.length - 1; i++) {
-          if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
-          cur = cur[parts[i]];
-        }
-        cur[parts[parts.length - 1]] = v;
-      } else {
-        doc[k] = v;
-      }
+      setNestedValue(doc, k, v);
+    }
+  }
+  if (update.$inc) {
+    for (const [k, v] of Object.entries(update.$inc)) {
+      const prev = Number(getNestedValue(doc, k) || 0);
+      setNestedValue(doc, k, prev + Number(v || 0));
+    }
+  }
+  if (update.$unset) {
+    for (const k of Object.keys(update.$unset)) {
+      delete doc[k];
     }
   }
   if (update.$push) {
@@ -93,11 +145,10 @@ function applyUpdate(doc, update = {}) {
 class EmbeddedNoSQLDatabase {
   constructor(filePath) {
     this.filePath = filePath;
-    this.store = {
-      usuarios: [],
-      espacios_reglas: [],
-      reservas_trazabilidad: []
-    };
+    this.store = {};
+    DEFAULT_COLLECTIONS.forEach((c) => {
+      this.store[c] = [];
+    });
     this._load();
   }
 
@@ -109,11 +160,16 @@ class EmbeddedNoSQLDatabase {
       if (fs.existsSync(this.filePath)) {
         const raw = fs.readFileSync(this.filePath, 'utf8');
         const parsed = JSON.parse(raw);
-        this.store = {
-          usuarios: Array.isArray(parsed.usuarios) ? parsed.usuarios : [],
-          espacios_reglas: Array.isArray(parsed.espacios_reglas) ? parsed.espacios_reglas : [],
-          reservas_trazabilidad: Array.isArray(parsed.reservas_trazabilidad) ? parsed.reservas_trazabilidad : []
-        };
+        if (parsed && typeof parsed === 'object') {
+          for (const [col, arr] of Object.entries(parsed)) {
+            if (Array.isArray(arr)) {
+              this.store[col] = arr;
+            }
+          }
+        }
+        DEFAULT_COLLECTIONS.forEach((c) => {
+          if (!Array.isArray(this.store[c])) this.store[c] = [];
+        });
       }
     } catch (err) {
       console.warn('[NoSQL] Inicializando almacén documental limpio:', err.message);
@@ -146,8 +202,8 @@ class EmbeddedNoSQLDatabase {
             const entries = Object.entries(sortSpec);
             results.sort((a, b) => {
               for (const [k, dir] of entries) {
-                const va = a[k] ?? '';
-                const vb = b[k] ?? '';
+                const va = getNestedValue(a, k) ?? '';
+                const vb = getNestedValue(b, k) ?? '';
                 if (va < vb) return -1 * dir;
                 if (va > vb) return 1 * dir;
               }
@@ -211,6 +267,18 @@ class EmbeddedNoSQLDatabase {
         return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
       },
 
+      async updateMany(filter, update) {
+        let modifiedCount = 0;
+        for (let i = 0; i < self.store[name].length; i++) {
+          if (matchesFilter(self.store[name][i], filter)) {
+            applyUpdate(self.store[name][i], update);
+            modifiedCount++;
+          }
+        }
+        if (modifiedCount > 0) self._save();
+        return { acknowledged: true, matchedCount: modifiedCount, modifiedCount };
+      },
+
       async replaceOne(filter, replacement, options = {}) {
         const idx = self.store[name].findIndex((doc) => matchesFilter(doc, filter));
         const copy = JSON.parse(JSON.stringify(replacement));
@@ -227,6 +295,14 @@ class EmbeddedNoSQLDatabase {
         return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
       },
 
+      async deleteOne(filter = {}) {
+        const idx = self.store[name].findIndex((doc) => matchesFilter(doc, filter));
+        if (idx === -1) return { acknowledged: true, deletedCount: 0 };
+        self.store[name].splice(idx, 1);
+        self._save();
+        return { acknowledged: true, deletedCount: 1 };
+      },
+
       async deleteMany(filter = {}) {
         const before = self.store[name].length;
         if (Object.keys(filter).length === 0) {
@@ -235,7 +311,7 @@ class EmbeddedNoSQLDatabase {
           self.store[name] = self.store[name].filter((doc) => !matchesFilter(doc, filter));
         }
         const deletedCount = before - self.store[name].length;
-        self._save();
+        if (deletedCount > 0) self._save();
         return { acknowledged: true, deletedCount };
       },
 
@@ -256,19 +332,27 @@ async function connectDB() {
       connectTimeoutMS: 2200
     });
     await mongoClient.connect();
-    const dbName = new URL(uri.replace('mongodb+srv://', 'http://').replace('mongodb://', 'http://')).pathname.replace(/^\//, '') || 'hub_providencia';
+    const dbName =
+      new URL(uri.replace('mongodb+srv://', 'http://').replace('mongodb://', 'http://')).pathname.replace(/^\//, '') ||
+      'hub_providencia';
     dbInstance = mongoClient.db(dbName);
     engineMode = 'mongodb';
 
-    // Índices en las 3 colecciones
+    // Índices optimizados en todas las colecciones
     await dbInstance.collection('usuarios').createIndex({ qr_token: 1 }, { unique: true, sparse: true });
+    await dbInstance.collection('usuarios').createIndex({ correo: 1 });
     await dbInstance.collection('reservas_trazabilidad').createIndex({ espacio_id: 1, fecha: 1, slot: 1 });
+    await dbInstance.collection('reservas_trazabilidad').createIndex({ usuario_rut: 1, fecha: -1 });
     await dbInstance.collection('reservas_trazabilidad').createIndex({ estado: 1, deadline_ts: 1 });
+    await dbInstance.collection('visitas_cowork').createIndex({ fecha: 1, estado: 1 });
+    await dbInstance.collection('visitas_cowork').createIndex({ usuario_rut: 1, estado: 1 });
+    await dbInstance.collection('codigos_recuperacion').createIndex({ rut: 1, expira_en: 1 });
+    await dbInstance.collection('eventos_auditoria').createIndex({ ts: -1 });
 
     console.log(`✅ [MongoDB] Conectado exitosamente a ${dbName} (${engineMode})`);
   } catch (err) {
     console.log(`ℹ️  [MongoDB] Servidor MongoDB no detectado en ${uri} (${err.message}).`);
-    console.log(`✅ [NoSQL] Activando motor documental NoSQL local persistente (.data/hub_providencia_nosql.json) con las colecciones usuarios, espacios_reglas y reservas_trazabilidad.`);
+    console.log(`✅ [NoSQL] Activando motor documental NoSQL local persistente (.data/hub_providencia_nosql.json).`);
     dbInstance = new EmbeddedNoSQLDatabase(DATA_FILE);
     engineMode = 'embedded-nosql';
   }

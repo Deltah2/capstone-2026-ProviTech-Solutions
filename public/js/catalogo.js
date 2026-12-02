@@ -1,10 +1,9 @@
 /* =====================================================================
    ProviTech Solutions | Hub Providencia — Catálogo Minimalista
-   - Tarjetas de espacio limpias: SOLO ícono y título grande
-   - Agenda en 2 columnas:
-     * Izquierda: Calendario mensual siguiendo la ventana de días de cada espacio
-       (Hoy y mañana abiertos en espacios diarios; Hoy + 7 días abiertos en Salas; resto bloqueados)
-     * Derecha: Lista vertical lineal de horas (09:00, 10:00... hacia abajo)
+   - Tarjetas limpias: SOLO ícono y título grande
+   - Soporta bloqueo en tiempo real de salas por Admin
+   - Calendario a la izquierda + Horas lineales hacia abajo a la derecha
+   - Mis Reservas limitadas a últimos 30 días + botón Liberar / Registrar Salida
 ===================================================================== */
 
 const CatalogoState = {
@@ -16,8 +15,8 @@ const CatalogoState = {
   disponibilidad: {},
   misReservas: [],
   miHistorial: [],
+  visitaCoworkActiva: null,
   user: null,
-  pendientesGlobalCount: 0,
   modoTotem: false
 };
 
@@ -28,7 +27,7 @@ function unidadActualCatalogo() {
 }
 
 function maxDiasAbiertos(grupoId) {
-  return grupoId === 'salas' ? 7 : 1; // Salas: hoy + 7 días; demás espacios: hoy y día siguiente (0 y 1)
+  return grupoId === 'salas' ? 7 : 1;
 }
 
 function diffDiasCalendario(fechaStr, hoyStr) {
@@ -53,11 +52,12 @@ async function cargarDisponibilidadCatalogo() {
     CatalogoState.miHistorial = Array.isArray(data.miHistorial)
       ? data.miHistorial
       : CatalogoState.user?.reservas || data.misReservas || [];
+    CatalogoState.visitaCoworkActiva = data.visitaCoworkActiva || null;
 
     renderCatalogoUI();
-    renderMisReservasWidget();
     renderHistorialCompletoUI();
     actualizarContadoresReservaHeader();
+    if (typeof renderPortalCoworkBanner === 'function') renderPortalCoworkBanner();
   } catch (err) {
     console.error('[Catálogo] Error al cargar disponibilidad:', err.message);
   }
@@ -99,14 +99,11 @@ function selCupo(c) {
   renderCatalogoUI();
 }
 
-/* ---- Construir Grilla de Calendario (Columna Izquierda) ---- */
 function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
   const maxDias = maxDiasAbiertos(grupoId);
   const [hy, hm, hd] = HOY.split('-').map(Number);
   const hoyDate = new Date(hy, hm - 1, hd);
-
-  // Encontrar el lunes de la semana actual para alinear la grilla Lu..Do
-  const dow = hoyDate.getDay(); // 0=Dom, 1=Lun...
+  const dow = hoyDate.getDay();
   const offsetLunes = dow === 0 ? -6 : 1 - dow;
   const inicioGrilla = new Date(hy, hm - 1, hd + offsetLunes);
 
@@ -151,7 +148,7 @@ function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
       <div class="flex items-center justify-between gap-2 mb-4">
         <div class="text-lg font-extrabold text-navy-900 capitalize">${esc(mesTitulo)}</div>
         <span class="text-xs font-bold bg-white border border-slate-200 text-slate-600 rounded-full px-3 py-1">
-          ${maxDias === 1 ? 'Hoy y mañana abiertos' : '7 días abiertos'}
+          ${maxDias === 1 ? 'Hoy y mañana' : '7 días'}
         </span>
       </div>
 
@@ -159,64 +156,69 @@ function buildCalendarioIzquierdoHTML(grupoId, fechaSel, HOY) {
         <div>Lu</div><div>Ma</div><div>Mi</div><div>Ju</div><div>Vi</div><div>Sá</div><div>Do</div>
       </div>
 
-      <div class="grid grid-cols-7 gap-2">
-        ${celdas.join('')}
-      </div>
-
-      <div class="mt-4 flex items-center justify-between text-xs font-bold text-slate-500 pt-3 border-t border-slate-200/70">
-        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400"></span> Día abierto</span>
-        <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-navy-900"></span> Seleccionado</span>
-        <span class="flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-slate-400"></i> Bloqueado</span>
-      </div>
+      <div class="grid grid-cols-7 gap-2">${celdas.join('')}</div>
     </div>`;
 }
 
-/* ---- Construir Lista Lineal Vertical de Horas (Columna Derecha) ---- */
 function buildHorasLinealesDerechaHTML(e, uid, u, disp, fecha, HOY) {
   const tituloFecha = fecha === HOY ? 'Hoy' : fechaCorta(fecha);
 
-  // Caso Pase Diario (Cowork 40 / Videojuegos 12): también en formato lineal vertical de horas (09:00 a 18:00)
+  if (disp && disp.habilitado === false) {
+    return `
+      <div class="rounded-2xl border-2 border-rose-200 bg-rose-50/70 p-8 text-center space-y-2">
+        <i data-lucide="lock" class="w-10 h-10 text-rose-500 mx-auto"></i>
+        <div class="text-xl font-extrabold text-rose-900">Espacio bloqueado temporalmente</div>
+        <div class="text-sm font-semibold text-rose-700">${esc(disp.motivo_bloqueo || 'Mantenimiento o actividad municipal.')}</div>
+      </div>`;
+  }
+
   if (e.id === 'cowork') {
     const c = disp?.cupos || { total: u.cupos, usados: 0, libres: u.cupos, porcentaje: 0 };
+    const yaEnCowork = uid === 'cowork' && fecha === HOY && Boolean(CatalogoState.visitaCoworkActiva);
     const mia = disp?.mi_reserva || CatalogoState.misReservas.find((r) => r.espacio_id === uid && r.fecha === fecha);
 
     return `
-      <div class="flex flex-col h-full justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <div class="text-lg font-extrabold text-navy-900 capitalize">Horario · ${esc(tituloFecha)}</div>
-            <span class="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3.5 py-1 tabular">
-              ${c.libres} de ${c.total} cupos libres
-            </span>
-          </div>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="text-lg font-extrabold text-navy-900 capitalize">Horario · ${esc(tituloFecha)}</div>
+          <span class="text-sm font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3.5 py-1 tabular">
+            ${c.libres} de ${c.total} libres
+          </span>
+        </div>
 
-          <div class="space-y-2.5">
-            <div class="rounded-2xl border-2 ${
-              mia ? 'border-provi-500 bg-provi-50/70' : 'border-emerald-300 bg-white'
-            } p-5 flex items-center justify-between gap-4 shadow-sm">
-              <div>
-                <div class="text-2xl font-extrabold tabular text-navy-900">09:00 – 18:00</div>
-                <div class="text-sm font-bold text-slate-500 mt-0.5">${esc(u.nombre)} · Jornada completa</div>
-              </div>
-              <div>
-                ${
-                  mia
-                    ? `<span class="inline-flex items-center gap-2 rounded-xl bg-provi-600 text-white font-extrabold text-base px-5 py-3">
-                        <i data-lucide="circle-check" class="w-5 h-5"></i> Reservado
-                      </span>`
+        <div class="rounded-2xl border-2 ${
+          mia || yaEnCowork ? 'border-provi-500 bg-provi-50/70' : 'border-emerald-300 bg-white'
+        } p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div>
+            <div class="text-2xl font-extrabold tabular text-navy-900">09:00 – 18:00</div>
+            <div class="text-sm font-bold text-slate-500 mt-0.5">${esc(u.nombre)} · Uso libre</div>
+          </div>
+          <div>
+            ${
+              yaEnCowork
+                ? `<button type="button" onclick="registrarSalidaCoworkWeb()"
+                    class="touch-btn rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold text-base px-5 py-3 flex items-center gap-2">
+                    <i data-lucide="log-out" class="w-5 h-5"></i> Registrar Salida
+                  </button>`
+                : mia
+                  ? `<span class="inline-flex items-center gap-2 rounded-xl bg-provi-600 text-white font-extrabold text-base px-5 py-3">
+                      <i data-lucide="circle-check" class="w-5 h-5"></i> Reservado
+                    </span>`
+                  : uid === 'cowork' && fecha === HOY
+                    ? `<button type="button" onclick="ingresarCoworkDirectoWeb()" ${c.libres ? '' : 'disabled'}
+                        class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-extrabold text-base px-6 py-3.5 transition shadow flex items-center gap-2">
+                        <i data-lucide="log-in" class="w-5 h-5"></i> Entrar ahora
+                      </button>`
                     : `<button type="button" onclick="reservarSlot('${uid}','DIA')" ${c.libres ? '' : 'disabled'}
                         class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-extrabold text-base px-6 py-3.5 transition shadow">
                         Reservar
                       </button>`
-                }
-              </div>
-            </div>
+            }
           </div>
         </div>
       </div>`;
   }
 
-  // Caso Bloques Horarios Lineales Verticales (09:00, 10:00... hacia abajo)
   const slots = disp?.slots || [];
 
   const filasHTML = slots
@@ -277,11 +279,10 @@ function buildHorasLinealesDerechaHTML(e, uid, u, disp, fecha, HOY) {
         return `
           <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 px-5 py-3 flex items-center justify-between gap-4 opacity-60">
             <span class="text-xl font-bold tabular text-slate-400">${esc(s)}</span>
-            <span class="text-sm font-bold text-slate-400">Bloqueado</span>
+            <span class="text-sm font-bold text-slate-400">No disponible</span>
           </div>`;
       }
 
-      // Ocupado
       return `
         <div class="rounded-2xl border border-slate-200 bg-slate-100/80 px-5 py-3 flex items-center justify-between gap-4">
           <div class="flex items-baseline gap-2.5">
@@ -299,11 +300,9 @@ function buildHorasLinealesDerechaHTML(e, uid, u, disp, fecha, HOY) {
     <div>
       <div class="flex items-center justify-between mb-4">
         <div class="text-lg font-extrabold text-navy-900 capitalize">Horarios · ${esc(tituloFecha)}</div>
-        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">09:00 a 18:00</span>
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">09:00 – 18:00</span>
       </div>
-      <div class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">
-        ${filasHTML}
-      </div>
+      <div class="space-y-2.5 max-h-[480px] overflow-y-auto pr-1">${filasHTML}</div>
     </div>`;
 }
 
@@ -314,14 +313,13 @@ function renderCatalogoUI() {
 
   const HOY = CatalogoState.hoy;
 
-  // 1. RECTÁNGULOS DE ESPACIOS: SOLO EL ÍCONO Y EL TÍTULO GRANDE (sin subtítulos ni párrafos)
   espaciosEl.innerHTML = ESPACIOS.map((e) => {
     const on = e.id === CatalogoState.espacioSel;
     return `<button type="button" onclick="selEspacio('${e.id}')" aria-pressed="${on}"
       class="touch-btn text-left rounded-2xl border-2 px-5 py-5 transition bg-white shadow-card hover:-translate-y-0.5 flex items-center gap-4 ${
         on ? 'border-provi-500 ring-4 ring-provi-100' : 'border-slate-200/80 hover:border-slate-300'
       }">
-      <div class="w-13 h-13 w-12 h-12 shrink-0 rounded-2xl grid place-items-center ${
+      <div class="w-12 h-12 shrink-0 rounded-2xl grid place-items-center ${
         on ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-800'
       }">
         <i data-lucide="${e.icon}" class="w-6 h-6"></i>
@@ -378,74 +376,11 @@ function renderCatalogoUI() {
         <div class="flex flex-wrap gap-2">${controles}</div>
       </div>
 
-      <!-- Diseño en 2 Columnas: Calendario a la izquierda (5 cols) + Horas lineales a la derecha (7 cols) -->
       <div class="grid lg:grid-cols-12 gap-6 mt-6 items-start">
-        <div class="lg:col-span-5">
-          ${colCalendario}
-        </div>
-        <div class="lg:col-span-7">
-          ${colHoras}
-        </div>
+        <div class="lg:col-span-5">${colCalendario}</div>
+        <div class="lg:col-span-7">${colHoras}</div>
       </div>
     </div>`;
-
-  if (window.lucide) window.lucide.createIcons();
-}
-
-function renderMisReservasWidget() {
-  const container = $('misReservas');
-  if (!container) return;
-
-  const HOY = CatalogoState.hoy;
-  const mias = CatalogoState.misReservas.filter((r) => ACTIVOS.includes(r.estado));
-
-  container.innerHTML = `
-    <div class="flex items-center justify-between mb-3">
-      <h3 class="font-extrabold text-navy-900 text-lg flex items-center gap-2">
-        <i data-lucide="calendar-check" class="w-5 h-5 text-provi-600"></i> Mis reservas activas
-      </h3>
-      <span class="tabular text-sm font-extrabold bg-navy-50 text-navy-800 rounded-full px-3 py-0.5">${mias.length}</span>
-    </div>
-    ${
-      mias.length
-        ? `<ul class="space-y-3">${mias
-            .map((r) => {
-              const e = ESTADO_UI[r.estado] || ESTADO_UI.agendada;
-              const remMs = r.deadline_ts ? Math.max(0, r.deadline_ts - serverNow()) : 0;
-              return `<li class="rounded-2xl border border-slate-200 p-4 bg-slate-50/60">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="font-extrabold text-base text-navy-900">${esc(r.espacio_nombre)}</div>
-                    <div class="text-sm font-semibold text-slate-500 tabular mt-0.5">
-                      ${r.fecha === HOY ? 'Hoy' : fechaCorta(r.fecha)} · ${
-                r.slot === 'DIA' ? '09:00–18:00' : r.bloque.inicio + '–' + r.bloque.fin
-              }
-                    </div>
-                  </div>
-                  <span class="shrink-0 inline-flex items-center gap-1 text-xs font-extrabold border rounded-full px-3 py-1 ${e.cls}">
-                    <i data-lucide="${e.icon}" class="w-3.5 h-3.5"></i>
-                    ${
-                      r.estado === 'pendiente_checkin' && r.deadline_ts
-                        ? `<span class="tabular" data-deadline="${r.deadline_ts}">${fmtTimer(remMs)}</span>`
-                        : esc(e.txt)
-                    }
-                  </span>
-                </div>
-                ${
-                  r.estado !== 'en_uso'
-                    ? `<button type="button" onclick="cancelarReserva('${r._id}')"
-                        class="mt-3 w-full text-sm font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl py-2.5 flex items-center justify-center gap-1.5 transition">
-                        <i data-lucide="x" class="w-4 h-4"></i> Cancelar
-                      </button>`
-                    : ''
-                }
-              </li>`;
-            })
-            .join('')}</ul>`
-        : `<div class="text-sm text-slate-400 rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-5 text-center font-medium">
-            Sin reservas activas
-          </div>`
-    }`;
 
   if (window.lucide) window.lucide.createIcons();
 }
@@ -460,7 +395,7 @@ function renderHistorialCompletoUI() {
   if (!lista.length) {
     container.innerHTML = `
       <div class="bg-white rounded-3xl shadow-card border border-slate-200/70 p-10 text-center">
-        <div class="font-extrabold text-xl text-navy-900">Sin reservas registradas</div>
+        <div class="font-extrabold text-xl text-navy-900">Sin reservas en los últimos 30 días</div>
       </div>`;
     return;
   }
@@ -477,7 +412,7 @@ function renderHistorialCompletoUI() {
             <div class="text-sm font-bold text-slate-500 tabular mt-0.5">
               ${r.fecha === HOY ? 'Hoy' : fechaCorta(r.fecha)} · ${
           r.slot === 'DIA' ? '09:00 a 18:00' : `${r.bloque?.inicio} a ${r.bloque?.fin}`
-        }
+        }${r.duracion_min ? ` · ${fmtDuracion(r.duracion_min)}` : ''}
             </div>
           </div>
 
@@ -494,9 +429,14 @@ function renderHistorialCompletoUI() {
               r.estado === 'pendiente_checkin' || r.estado === 'agendada'
                 ? `<button type="button" onclick="cancelarReserva('${r._id}')"
                     class="rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-4 py-2 text-sm font-extrabold transition">
-                    Cancelar
+                    Liberar
                   </button>`
-                : ''
+                : r.estado === 'en_uso'
+                  ? `<button type="button" onclick="cancelarReserva('${r._id}', true)"
+                      class="rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-4 py-2 text-sm font-extrabold transition">
+                      Registrar Salida
+                    </button>`
+                  : ''
             }
           </div>
         </div>`;
@@ -505,6 +445,22 @@ function renderHistorialCompletoUI() {
   </div>`;
 
   if (window.lucide) window.lucide.createIcons();
+}
+
+async function ingresarCoworkDirectoWeb() {
+  const rut = CatalogoState.user?.rut || getStoredRut();
+  if (!rut) return;
+  try {
+    await apiFetch('/api/cowork/entrada', {
+      method: 'POST',
+      body: JSON.stringify({ rut, metodo: CatalogoState.modoTotem ? 'totem_cowork' : 'portal_web' })
+    });
+    toast('¡Ingreso a Cowork registrado!', 'Puedes marcar tu salida cuando te retires.', 'ok');
+    await cargarDisponibilidadCatalogo();
+    if (typeof window.onReservaChanged === 'function') window.onReservaChanged();
+  } catch (err) {
+    toast('Cowork', err.message, 'warn');
+  }
 }
 
 async function reservarSlot(uid, slot) {
@@ -546,12 +502,13 @@ async function reservarSlot(uid, slot) {
   }
 }
 
-async function cancelarReserva(id) {
+async function cancelarReserva(id, esSalida = false) {
   try {
-    const res = await apiFetch(`/api/reservas/${encodeURIComponent(id)}/cancelar`, {
-      method: 'POST'
+    const res = await apiFetch(`/api/reservas/${encodeURIComponent(id)}/liberar`, {
+      method: 'POST',
+      body: JSON.stringify({ metodo: esSalida ? 'portal_web_salida' : 'portal_web_liberar' })
     });
-    toast('Reserva cancelada', res.reserva.espacio_nombre, 'info');
+    toast(esSalida ? 'Salida registrada' : 'Reserva liberada', res.reserva.espacio_nombre, 'info');
     await cargarDisponibilidadCatalogo();
     if (typeof window.onReservaChanged === 'function') {
       window.onReservaChanged(res.reserva);
@@ -566,7 +523,6 @@ setInterval(() => {
   document.querySelectorAll('[data-deadline]').forEach((el) => {
     const dl = Number(el.getAttribute('data-deadline'));
     if (!dl) return;
-    const rem = Math.max(0, dl - now);
-    el.textContent = fmtTimer(rem);
+    el.textContent = fmtTimer(Math.max(0, dl - now));
   });
 }, 1000);

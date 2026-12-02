@@ -9,6 +9,7 @@ package-lock.json
 
 # Base de datos local / archivos temporales
 .data/
+backups/
 *.db
 *.log
 npm-debug.log*

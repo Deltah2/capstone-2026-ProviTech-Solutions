@@ -4,6 +4,7 @@
 
 const TOLERANCIA_MIN = 15;
 const TOLERANCIA_MS = TOLERANCIA_MIN * 60 * 1000;
+const RETENCION_DIAS = 30;
 
 const GRUPOS_ESPACIOS = [
   {
@@ -37,7 +38,7 @@ const GRUPOS_ESPACIOS = [
   {
     id: 'cowork',
     nombre: 'Cowork y Lab Videojuegos',
-    icon: 'gamepad-2',
+    icon: 'laptop',
     badge: 'Pase Diario Libre',
     desc: 'Uso libre durante toda la jornada, sin bloques horarios.',
     unidades: [
@@ -56,7 +57,7 @@ GRUPOS_ESPACIOS.forEach((g) => {
       grupo_nombre: g.nombre,
       nombre_completo: g.unidades.length > 1 ? u.nombre : g.nombre,
       badge: g.badge,
-      icon: g.icon
+      icon: u.id === 'gamer' ? 'gamepad-2' : g.icon
     };
   });
 });
@@ -67,6 +68,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Laboratorio Impresión 3D',
     grupo_id: 'imp3d',
     categoria_idx: 0,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'cupos',
@@ -83,6 +86,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Laboratorio Corte Láser',
     grupo_id: 'laser',
     categoria_idx: 1,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'bloque_rigido',
@@ -97,6 +102,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Sala 1',
     grupo_id: 'salas',
     categoria_idx: 2,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'bloque',
@@ -112,6 +119,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Sala 4',
     grupo_id: 'salas',
     categoria_idx: 3,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'bloque',
@@ -127,6 +136,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Cowork',
     grupo_id: 'cowork',
     categoria_idx: 4,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'pase_diario',
@@ -140,6 +151,8 @@ const DOCUMENTOS_ESPACIOS_REGLAS = [
     nombre: 'Lab Videojuegos',
     grupo_id: 'cowork',
     categoria_idx: 4,
+    habilitado: true,
+    motivo_bloqueo: '',
     horario: { apertura: '09:00', cierre: '18:00' },
     reglas: {
       tipo_agenda: 'pase_diario',
@@ -155,24 +168,48 @@ const CATEGORIAS_METRICAS = [
   'Corte Láser',
   'Sala 1',
   'Sala 4',
-  'Cowork y Videojuegos'
+  'Cowork',
+  'Lab Videojuegos'
 ];
-
-// Línea base histórica semanal (para contextualizar los gráficos municipales junto con las operaciones en vivo)
-const BASE_HISTORICA = {
-  real: [42, 58, 28, 22, 108],
-  ghost: [8, 12, 7, 5, 15],
-  ofertados: 380,
-  horas: [16, 24, 35, 40, 28, 20, 33, 38, 27, 11]
-};
 
 const HORAS_JORNADA = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
 const ESTADOS_ACTIVOS = ['pendiente_checkin', 'en_uso', 'agendada'];
+const ESTADOS_ASISTIDOS = ['en_uso', 'completada'];
 
 const pad = (n) => String(n).padStart(2, '0');
 
 function dateKey(d = new Date()) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function offsetDateKey(daysDelta, baseDate = new Date()) {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + daysDelta);
+  return dateKey(d);
+}
+
+function cutoffDateKey(dias = RETENCION_DIAS) {
+  return offsetDateKey(-Math.abs(dias));
+}
+
+function monthKey(fechaStr = dateKey()) {
+  return String(fechaStr || dateKey()).slice(0, 7); // YYYY-MM
+}
+
+function monthLabel(ym) {
+  const [y, m] = String(ym).split('-').map(Number);
+  if (!y || !m) return ym;
+  const str = new Date(y, m - 1, 1).toLocaleDateString('es-CL', { month: 'short', year: '2-digit' });
+  return str.charAt(0).toUpperCase() + str.slice(1).replace('.', '');
+}
+
+function getLastNMonths(n = 6, baseDate = new Date()) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth() - i, 1);
+    const ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    out.push({ mes: ym, label: monthLabel(ym) });
+  }
+  return out;
 }
 
 function addMin(hhmm, m) {
@@ -197,9 +234,6 @@ function slotsDe(espacioId) {
   return out;
 }
 
-/**
- * Calcula diferencia en días calendario (YYYY-MM-DD) respecto a hoy
- */
 function diffDias(fechaStr, hoyStr = dateKey()) {
   const [y1, m1, d1] = hoyStr.split('-').map(Number);
   const [y2, m2, d2] = String(fechaStr || '').split('-').map(Number);
@@ -209,9 +243,6 @@ function diffDias(fechaStr, hoyStr = dateKey()) {
   return Math.round((t2 - t1) / (1000 * 60 * 60 * 24));
 }
 
-/**
- * Valida todas las reglas de negocio para una solicitud de reserva
- */
 function validarReglasReserva({ espacio_id, slot, fecha, cupo }) {
   const hoy = dateKey();
   const unidad = UNIDADES_MAP[espacio_id];
@@ -228,9 +259,6 @@ function validarReglasReserva({ espacio_id, slot, fecha, cupo }) {
     return { ok: false, error: 'No se pueden realizar reservas en fechas pasadas.' };
   }
 
-  // Regla de anticipación por calendario:
-  // - Salas de Reuniones: hoy + 7 días abiertos
-  // - Espacios diarios (Impresión 3D, Corte Láser, Cowork, Videojuegos): hoy y mañana abiertos (0 o 1 día)
   if (unidad.grupo_id === 'salas') {
     if (diasAnticipacion > 7) {
       return { ok: false, error: 'Las Salas permiten máximo 7 días de anticipación.' };
@@ -287,11 +315,6 @@ function validarReglasReserva({ espacio_id, slot, fecha, cupo }) {
   };
 }
 
-/**
- * Calcula el timestamp límite (deadline_ts) para el check-in de una reserva.
- * - En modo demo: Date.now() + 15 min desde su creación (si es para hoy).
- * - En modo producción: hora de inicio del bloque + 15 min (o Date.now() + 15 min si es pase diario o ya inició el bloque).
- */
 function calcularDeadlineCheckin({ fecha, bloqueInicio, demoMode, restanteMs }) {
   const hoy = dateKey();
   if (fecha !== hoy) return null;
@@ -304,7 +327,6 @@ function calcularDeadlineCheckin({ fecha, bloqueInicio, demoMode, restanteMs }) 
     return ahora + TOLERANCIA_MS;
   }
 
-  // Modo horario real: se calcula desde la hora de inicio del bloque en el día actual
   const [y, m, d] = fecha.split('-').map(Number);
   const [hh, mm] = String(bloqueInicio || '09:00').split(':').map(Number);
   const inicioBloqueTs = new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
@@ -315,15 +337,21 @@ function calcularDeadlineCheckin({ fecha, bloqueInicio, demoMode, restanteMs }) 
 module.exports = {
   TOLERANCIA_MIN,
   TOLERANCIA_MS,
+  RETENCION_DIAS,
   GRUPOS_ESPACIOS,
   UNIDADES_MAP,
   DOCUMENTOS_ESPACIOS_REGLAS,
   CATEGORIAS_METRICAS,
-  BASE_HISTORICA,
   HORAS_JORNADA,
   ESTADOS_ACTIVOS,
+  ESTADOS_ASISTIDOS,
   pad,
   dateKey,
+  offsetDateKey,
+  cutoffDateKey,
+  monthKey,
+  monthLabel,
+  getLastNMonths,
   addMin,
   slotsDe,
   diffDias,

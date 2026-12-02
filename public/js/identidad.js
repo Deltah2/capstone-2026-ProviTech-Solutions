@@ -1,11 +1,26 @@
 /* =====================================================================
-   ProviTech Solutions | Hub Providencia — Login Unificado con PIN de 6 Dígitos
-   - Mismo login para Usuario Normal y Administrador Municipal
-   - Oculta completamente las pestañas del portal antes de iniciar sesión
+   ProviTech Solutions | Hub Providencia — Portal Web Usuario
+   - Login con RUT o Correo + Contraseña segura (scrypt)
+   - Recuperación real de contraseña con código OTP por correo electrónico
+   - Registro real con notificación automática por correo + Credencial QR
+   - Banner Cowork en vivo (entrada/salida desde celular)
 ===================================================================== */
 
 let currentUser = null;
 let seccionPortalActual = 'reservar';
+let recWebIdentificador = '';
+
+function togglePassWeb(inputId, iconId) {
+  const inp = $(inputId);
+  if (!inp) return;
+  const isPass = inp.type === 'password';
+  inp.type = isPass ? 'text' : 'password';
+  const ic = $(iconId);
+  if (ic) {
+    ic.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+    if (window.lucide) window.lucide.createIcons();
+  }
+}
 
 function switchAuthMode(mode) {
   const isLogin = mode === 'login';
@@ -55,9 +70,57 @@ function actualizarVistaLineal() {
     if ($('headerUserName')) $('headerUserName').textContent = currentUser.nombre.split(' ')[0];
     renderCredencialUI();
     renderCredencialGrandeUI();
+    renderPortalCoworkBanner();
     cambiarSeccionPortal(seccionPortalActual);
   }
   if (window.lucide) window.lucide.createIcons();
+}
+
+function renderPortalCoworkBanner() {
+  const el = $('portalCoworkBanner');
+  if (!el || !currentUser) return;
+  const act = CatalogoState.visitaCoworkActiva || currentUser.visita_cowork_activa;
+  if (!act) {
+    el.innerHTML = '';
+    return;
+  }
+  const mins = minutosDesde(act.hora_entrada);
+  el.innerHTML = `
+    <div class="rounded-2xl bg-gradient-to-r from-emerald-600 to-provi-600 text-white p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-md">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-white/15 grid place-items-center shrink-0">
+          <i data-lucide="laptop" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-100">Estadía activa en Cowork</div>
+          <div class="text-lg font-extrabold tabular">Ingresaste a las ${fmtHoraIso(act.hora_entrada)} · ${fmtDuracion(mins)}</div>
+        </div>
+      </div>
+      <button type="button" onclick="registrarSalidaCoworkWeb()"
+        class="rounded-xl bg-white text-navy-900 hover:bg-amber-100 font-extrabold px-5 py-2.5 text-sm flex items-center gap-2 transition shadow">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span>Registrar Salida</span>
+      </button>
+    </div>`;
+  if (window.lucide) window.lucide.createIcons();
+}
+
+async function registrarSalidaCoworkWeb() {
+  const act = CatalogoState.visitaCoworkActiva || currentUser?.visita_cowork_activa;
+  if (!act) return;
+  try {
+    const res = await apiFetch('/api/cowork/salida', {
+      method: 'POST',
+      body: JSON.stringify({ visita_id: act._id, metodo: 'portal_web_salida' })
+    });
+    CatalogoState.visitaCoworkActiva = null;
+    if (currentUser) currentUser.visita_cowork_activa = null;
+    renderPortalCoworkBanner();
+    await cargarDisponibilidadCatalogo();
+    toast('¡Salida registrada!', `Estuviste ${fmtDuracion(res.visita.duracion_min)} en el Cowork.`, 'ok');
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
 }
 
 function cambiarSeccionPortal(sec) {
@@ -78,41 +141,46 @@ function cambiarSeccionPortal(sec) {
 
   if (sec === 'historial') renderHistorialCompletoUI();
   else if (sec === 'credencial') renderCredencialGrandeUI();
+  if (window.lucide) window.lucide.createIcons();
 }
 
-/* ---- Inicio de Sesión con RUT + PIN de 6 dígitos (Usuario o Admin) ---- */
+/* ---- Inicio de Sesión (RUT o Correo + Contraseña) ---- */
 async function iniciarSesionConRut(ev) {
   if (ev) ev.preventDefault();
-  const rut = ($('loginRut')?.value || '').trim();
-  const pin = ($('loginPin')?.value || '').trim();
+  const identificador = ($('loginRut')?.value || '').trim();
+  const password = $('loginPin')?.value || '';
 
-  if (!rutValid(rut)) {
+  if (!identificador) {
+    toast('Ingresa tu RUT o correo', '', 'warn');
+    return;
+  }
+  if (!identificador.includes('@') && !rutValid(identificador)) {
     toast('RUT inválido', 'Verifica el dígito verificador.', 'warn');
     return;
   }
-  if (!/^\d{6}$/.test(pin)) {
-    toast('PIN inválido', 'Ingresa tu PIN de 6 números.', 'warn');
+  if (password.length < 6) {
+    toast('Contraseña inválida', 'Debe tener al menos 6 caracteres.', 'warn');
     return;
   }
 
   try {
     const res = await apiFetch('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ rut, pin })
+      body: JSON.stringify({ identificador, password })
     });
 
-    // Si las credenciales pertenecen a un Administrador, redirigir directo al Panel Admin
     if (res.rol === 'admin') {
       try {
-        sessionStorage.setItem('provitech_admin_pin', pin);
+        sessionStorage.setItem('provitech_admin_pin', password);
       } catch {}
-      toast('Acceso Administrador', 'Redirigiendo al Panel Municipal…', 'ok');
+      toast('Acceso Administrador', 'Abriendo Panel Municipal…', 'ok');
       window.location.href = '/admin';
       return;
     }
 
     currentUser = res.usuario;
     CatalogoState.user = currentUser;
+    CatalogoState.visitaCoworkActiva = currentUser.visita_cowork_activa || null;
     setStoredRut(currentUser.rut);
     actualizarVistaLineal();
     await cargarDisponibilidadCatalogo();
@@ -121,8 +189,8 @@ async function iniciarSesionConRut(ev) {
     if (err.payload?.codigo === 'NO_REGISTRADO') {
       toast('Cuenta no registrada', 'Crea tu cuenta aquí.', 'info');
       switchAuthMode('registro');
-      if ($('fRut')) $('fRut').value = rutFormat(rut);
-      if ($('fPin')) $('fPin').value = pin;
+      if (!identificador.includes('@') && $('fRut')) $('fRut').value = rutFormat(identificador);
+      if (identificador.includes('@') && $('fCorreo')) $('fCorreo').value = identificador;
       validarFormIdentidad();
     } else {
       toast('Error de acceso', err.message, 'bad');
@@ -130,17 +198,17 @@ async function iniciarSesionConRut(ev) {
   }
 }
 
-async function loginDemoDirecto(rutDemo, pinDemo = '123456') {
+async function loginDemoDirecto(rutDemo, passDemo = '123456') {
   if ($('loginRut')) $('loginRut').value = rutDemo;
-  if ($('loginPin')) $('loginPin').value = pinDemo;
+  if ($('loginPin')) $('loginPin').value = passDemo;
   await iniciarSesionConRut();
 }
 
-/* ---- Registro de Nueva Cuenta con PIN de 6 números ---- */
+/* ---- Registro de Cuenta Real + Correo ---- */
 function readFormValues() {
   return {
     rut: $('fRut') ? $('fRut').value.trim() : '',
-    pin: $('fPin') ? $('fPin').value.trim() : '',
+    password: $('fPin') ? $('fPin').value : '',
     nombre: $('fNombre') ? $('fNombre').value.trim() : '',
     correo: $('fCorreo') ? $('fCorreo').value.trim() : '',
     tipo: $('fTipo') ? $('fTipo').value : '',
@@ -154,7 +222,7 @@ function validarFormIdentidad() {
   const f = readFormValues();
   const v = {
     rut: rutValid(f.rut),
-    pin: /^\d{6}$/.test(f.pin),
+    password: f.password.length >= 6,
     nombre: f.nombre.split(/\s+/).filter(Boolean).length >= 2,
     correo: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(f.correo),
     tipo: Boolean(f.tipo),
@@ -166,49 +234,123 @@ function validarFormIdentidad() {
   return ok;
 }
 
-function autofillIdentidad() {
-  if ($('fRut')) $('fRut').value = '12.345.678-5';
-  if ($('fPin')) $('fPin').value = '123456';
-  if ($('fNombre')) $('fNombre').value = 'Camila Fuentes Rojas';
-  if ($('fCorreo')) $('fCorreo').value = 'camila.fuentes@ejemplo.cl';
-  if ($('fTipo')) $('fTipo').value = 'Emprendedor';
-  if ($('fRubro')) $('fRubro').value = 'Tecnología y Software';
-  if ($('fComuna')) $('fComuna').value = 'Providencia';
-  validarFormIdentidad();
-}
-
 async function registrarIdentidad(ev) {
   if (ev) ev.preventDefault();
   if (!validarFormIdentidad()) return;
 
   const f = readFormValues();
+  const btn = $('btnReg');
+  if (btn) btn.disabled = true;
+
   try {
     const data = await apiFetch('/api/usuarios', {
       method: 'POST',
       body: JSON.stringify({
         rut: f.rut,
-        pin: f.pin,
+        password: f.password,
         nombre: f.nombre,
         correo: f.correo,
         tipo_usuario: f.tipo,
         comuna: f.comuna,
-        rubro: f.rubro
+        rubro: f.rubro,
+        origen: 'portal_web'
       })
     });
 
     currentUser = data.usuario;
     CatalogoState.user = currentUser;
+    CatalogoState.visitaCoworkActiva = null;
     setStoredRut(currentUser.rut);
     seccionPortalActual = 'reservar';
     actualizarVistaLineal();
     await cargarDisponibilidadCatalogo();
-    toast('¡Cuenta creada!', currentUser.nombre, 'ok');
+
+    const mailTxt = data.email?.entregadoSmtpReal
+      ? `Enviamos la confirmación y tu QR a ${f.correo}`
+      : `Correo de bienvenida emitido para ${f.correo}`;
+    toast('¡Cuenta creada!', mailTxt, 'ok', data.email?.previewUrl || null, 'Ver correo enviado');
   } catch (err) {
     toast('No se pudo registrar', err.message, 'bad');
+  } finally {
+    validarFormIdentidad();
   }
 }
 
-async function cargarSesionPorRut(rutInput, silencioso = false) {
+/* ---- Recuperación Real de Contraseña (Código OTP al Correo) ---- */
+function abrirModalRecuperarWeb() {
+  $('modalRecuperarWeb')?.classList.remove('hidden');
+  $('recWebStep1')?.classList.remove('hidden');
+  $('recWebStep2')?.classList.add('hidden');
+  if ($('recWebId')) $('recWebId').value = ($('loginRut')?.value || '').trim();
+  if ($('recWebCodigo')) $('recWebCodigo').value = '';
+  if ($('recWebNuevaPass')) $('recWebNuevaPass').value = '';
+  if (window.lucide) window.lucide.createIcons();
+}
+
+function cerrarModalRecuperarWeb() {
+  $('modalRecuperarWeb')?.classList.add('hidden');
+}
+
+async function solicitarCodigoWeb(ev) {
+  if (ev) ev.preventDefault();
+  const identificador = ($('recWebId')?.value || '').trim();
+  if (!identificador) return;
+
+  const btn = $('btnRecWebEnviar');
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await apiFetch('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ identificador })
+    });
+    recWebIdentificador = identificador;
+    $('recWebStep1')?.classList.add('hidden');
+    $('recWebStep2')?.classList.remove('hidden');
+    const info = $('recWebInfoCorreo');
+    if (info) {
+      info.innerHTML = `Enviamos un código de 6 dígitos a <strong>${esc(res.correo_enmascarado)}</strong>.${
+        res.email?.previewUrl
+          ? ` <a href="${esc(res.email.previewUrl)}" target="_blank" rel="noopener" class="underline text-provi-700 ml-1">Ver correo ↗</a>`
+          : ''
+      }`;
+    }
+    toast('Código enviado', `Revisa ${res.correo_enmascarado}`, 'ok', res.email?.previewUrl || null, 'Abrir correo');
+  } catch (err) {
+    toast('No se pudo enviar', err.message, 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function confirmarResetWeb(ev) {
+  if (ev) ev.preventDefault();
+  const codigo = ($('recWebCodigo')?.value || '').trim();
+  const nueva_clave = $('recWebNuevaPass')?.value || '';
+
+  const btn = $('btnRecWebGuardar');
+  if (btn) btn.disabled = true;
+
+  try {
+    const res = await apiFetch('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        identificador: recWebIdentificador,
+        codigo,
+        nueva_clave
+      })
+    });
+    toast('¡Contraseña actualizada!', res.mensaje, 'ok');
+    cerrarModalRecuperarWeb();
+    if ($('loginPin')) $('loginPin').value = '';
+  } catch (err) {
+    toast('No se pudo restablecer', err.message, 'bad');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function cargarSesionPorRut(rutInput) {
   if (!rutInput || !rutValid(rutInput)) return null;
   try {
     const rut = rutFormat(rutInput);
@@ -218,6 +360,7 @@ async function cargarSesionPorRut(rutInput, silencioso = false) {
     }
     currentUser = data.usuario;
     CatalogoState.user = currentUser;
+    CatalogoState.visitaCoworkActiva = currentUser.visita_cowork_activa || null;
     setStoredRut(currentUser.rut);
     actualizarVistaLineal();
     await cargarDisponibilidadCatalogo();
@@ -232,6 +375,7 @@ function cerrarSesionPortal() {
   CatalogoState.user = null;
   CatalogoState.misReservas = [];
   CatalogoState.miHistorial = [];
+  CatalogoState.visitaCoworkActiva = null;
   setStoredRut('');
   if ($('regForm')) $('regForm').reset();
   if ($('loginRut')) $('loginRut').value = '';
@@ -261,6 +405,7 @@ function buildCredencialCardHTML(grande = false) {
       <div class="min-w-0 flex-1 text-center sm:text-left">
         <div class="font-extrabold text-2xl leading-tight">${esc(f.nombre)}</div>
         <div class="tabular text-provi-300 font-bold text-lg mt-1">${esc(f.rut)}</div>
+        <div class="text-xs text-white/75 mt-1">${esc(f.correo || '')}</div>
         <div class="flex flex-wrap justify-center sm:justify-start gap-2 mt-3">
           ${[f.tipo_usuario, f.comuna]
             .filter(Boolean)
@@ -320,14 +465,10 @@ async function initPortalUsuario() {
   const loginRut = $('loginRut');
   if (loginRut) {
     loginRut.addEventListener('input', (e) => {
-      e.target.value = rutFormat(e.target.value);
-    });
-  }
-
-  const loginPin = $('loginPin');
-  if (loginPin) {
-    loginPin.addEventListener('input', (e) => {
-      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+      // Solo formatear como RUT si no están escribiendo un correo electrónico
+      if (!e.target.value.includes('@') && !/[a-jl-zA-JL-Z]/.test(e.target.value)) {
+        e.target.value = rutFormat(e.target.value);
+      }
     });
   }
 
@@ -335,15 +476,20 @@ async function initPortalUsuario() {
   if (regForm) {
     regForm.addEventListener('input', (e) => {
       if (e.target && e.target.id === 'fRut') e.target.value = rutFormat(e.target.value);
-      if (e.target && e.target.id === 'fPin') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
       validarFormIdentidad();
     });
     regForm.addEventListener('change', () => validarFormIdentidad());
   }
 
+  if ($('recWebCodigo')) {
+    $('recWebCodigo').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+  }
+
   const storedRut = getStoredRut();
   if (storedRut && rutValid(storedRut)) {
-    await cargarSesionPorRut(storedRut, true);
+    await cargarSesionPorRut(storedRut);
   } else {
     actualizarVistaLineal();
   }
@@ -354,7 +500,10 @@ async function initPortalUsuario() {
 
   initRealtimeSocket({
     onStateChange: async () => {
-      if (currentUser) await cargarDisponibilidadCatalogo();
+      if (currentUser) {
+        await cargarDisponibilidadCatalogo();
+        renderPortalCoworkBanner();
+      }
     },
     onDemoReset: () => {
       cerrarSesionPortal();

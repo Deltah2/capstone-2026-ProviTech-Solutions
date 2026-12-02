@@ -21,7 +21,7 @@
   <!-- Banner de Desconexión Automática -->
   <div id="offlineBanner" class="hidden bg-rose-600 text-white text-sm font-bold py-2.5 px-4 text-center flex items-center justify-center gap-2">
     <i data-lucide="wifi-off" class="w-5 h-5"></i>
-    <span>Reconectando con el servidor…</span>
+    <span>Reconectando…</span>
   </div>
 
   <!-- ============ CABECERA MINIMALISTA ============ -->
@@ -36,24 +36,27 @@
         </div>
       </a>
 
-      <!-- Navegación interna: OCULTA completamente antes de iniciar sesión -->
+      <!-- Navegación interna (solo tras iniciar sesión) -->
       <nav id="userNavLinks" class="hidden items-center gap-1.5 bg-white/10 p-1.5 rounded-2xl border border-white/10">
         <button type="button" onclick="cambiarSeccionPortal('reservar')" id="navBtnReservar"
-          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition bg-provi-500 text-navy-950">
-          Reservar Espacio
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition bg-provi-500 text-navy-950 flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>Reservar</span>
         </button>
         <button type="button" onclick="cambiarSeccionPortal('historial')" id="navBtnHistorial"
           class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white flex items-center gap-2">
+          <i data-lucide="calendar-check" class="w-4 h-4"></i>
           <span>Mis Reservas</span>
           <span id="badgeMisActivas" class="hidden tabular text-xs font-extrabold bg-amber-400 text-navy-950 rounded-full px-2 py-0.5">0</span>
         </button>
         <button type="button" onclick="cambiarSeccionPortal('credencial')" id="navBtnCredencial"
-          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white">
-          Mi QR
+          class="px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>Mi QR</span>
         </button>
       </nav>
 
-      <!-- Estado de sesión del usuario (solo visible tras iniciar sesión) -->
+      <!-- Estado de sesión del usuario -->
       <div class="flex items-center gap-3 shrink-0">
         <div id="headerUserBox" class="hidden items-center gap-2.5">
           <button type="button" onclick="cambiarSeccionPortal('credencial')"
@@ -71,11 +74,10 @@
     </div>
   </header>
 
-  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,400px)]" aria-live="polite"></div>
+  <div id="toasts" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-[min(92vw,410px)]" aria-live="polite"></div>
 
   <!-- =====================================================================
-       PASO 1: LOGIN UNIFICADO (USUARIO O ADMIN) Y CREAR CUENTA
-       Con RUT + PIN de 6 números
+       PASO 1: LOGIN UNIFICADO (RUT/CORREO + CONTRASEÑA) Y CREAR CUENTA REAL
   ===================================================================== -->
   <section id="authGateView" class="flex-1 flex flex-col justify-center items-center px-4 py-10">
     <div class="w-full max-w-md">
@@ -83,7 +85,7 @@
         <div class="w-16 h-16 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center mx-auto shadow-md mb-3">
           <i data-lucide="fingerprint" class="w-8 h-8"></i>
         </div>
-        <h1 class="text-3xl font-extrabold text-navy-900 tracking-tight">Identidad Única</h1>
+        <h1 class="text-3xl font-extrabold text-navy-900 tracking-tight">Hub Providencia</h1>
       </div>
 
       <div class="bg-white rounded-3xl shadow-card border border-slate-200/80 p-7">
@@ -93,7 +95,7 @@
           <button type="button" id="btnTabLogin" onclick="switchAuthMode('login')"
             class="py-3 px-4 rounded-xl text-base font-extrabold transition flex items-center justify-center gap-2 bg-navy-900 text-white shadow-sm">
             <i data-lucide="log-in" class="w-5 h-5"></i>
-            <span>Iniciar Sesión</span>
+            <span>Ingresar</span>
           </button>
           <button type="button" id="btnTabRegistro" onclick="switchAuthMode('registro')"
             class="py-3 px-4 rounded-xl text-base font-extrabold transition flex items-center justify-center gap-2 text-slate-600 hover:text-navy-900">
@@ -102,22 +104,31 @@
           </button>
         </div>
 
-        <!-- MODO A: INICIAR SESIÓN (RUT + PIN DE 6 NÚMEROS) -->
+        <!-- MODO A: INICIAR SESIÓN (RUT O CORREO + CONTRASEÑA) -->
         <div id="authLoginPanel">
           <form onsubmit="iniciarSesionConRut(event)" class="space-y-4" novalidate>
             <div>
-              <label for="loginRut" class="block text-sm font-bold text-slate-700 mb-1.5">RUT</label>
-              <div class="relative">
-                <input id="loginRut" type="text" inputmode="text" maxlength="12" autocomplete="off" placeholder="12.345.678-5"
-                  class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-xl font-extrabold tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
-                <span id="loginRutIcon" class="absolute right-3.5 top-1/2 -translate-y-1/2"></span>
-              </div>
+              <label for="loginRut" class="block text-sm font-bold text-slate-700 mb-1.5">RUT o Correo</label>
+              <input id="loginRut" type="text" autocomplete="username" placeholder="12.345.678-5"
+                class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-lg font-extrabold tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
             <div>
-              <label for="loginPin" class="block text-sm font-bold text-slate-700 mb-1.5">PIN (6 números)</label>
-              <input id="loginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••••"
-                class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-2xl font-extrabold tracking-[0.35em] tabular text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="loginPin" class="block text-sm font-bold text-slate-700">Contraseña</label>
+                <button type="button" onclick="abrirModalRecuperarWeb()"
+                  class="text-xs font-bold text-provi-700 hover:underline">
+                  ¿Olvidaste tu clave?
+                </button>
+              </div>
+              <div class="relative">
+                <input id="loginPin" type="password" autocomplete="current-password" placeholder="Tu contraseña"
+                  class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 pr-12 text-lg font-extrabold text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
+                <button type="button" onclick="togglePassWeb('loginPin','loginEye')"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 grid place-items-center">
+                  <i id="loginEye" data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
 
             <button type="submit" id="btnSubmitLogin"
@@ -127,68 +138,67 @@
             </button>
           </form>
 
-          <!-- Accesos de prueba en 1 clic (Usuarios y Admin desde el mismo Login) -->
+          <!-- Accesos rápidos de demostración -->
           <div class="mt-6 pt-5 border-t border-slate-100">
-            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">Cuentas de prueba rápida</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 text-center">Acceso rápido demo</div>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="loginDemoDirecto('15.234.876-2', '123456')"
                 class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
                 <div class="font-bold text-sm text-navy-900">Matías Soto</div>
-                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
+                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('18.765.432-7', '123456')"
                 class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
                 <div class="font-bold text-sm text-navy-900">Valentina Rojas</div>
-                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
+                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('12.345.678-5', '123456')"
                 class="rounded-xl border border-slate-200 hover:border-provi-400 hover:bg-provi-50/50 p-2.5 text-left transition">
                 <div class="font-bold text-sm text-navy-900">Camila Fuentes</div>
-                <div class="text-xs font-mono text-slate-500">PIN: 123456</div>
+                <div class="text-xs font-mono text-slate-500">Clave: 123456</div>
               </button>
               <button type="button" onclick="loginDemoDirecto('11.111.111-1', '202600')"
                 class="rounded-xl border border-navy-200 bg-navy-50/60 hover:border-navy-600 p-2.5 text-left transition">
                 <div class="font-bold text-sm text-navy-900 flex items-center gap-1">
                   <i data-lucide="shield" class="w-3.5 h-3.5 text-provi-600"></i> Admin Hub
                 </div>
-                <div class="text-xs font-mono text-slate-500">PIN: 202600</div>
+                <div class="text-xs font-mono text-slate-500">Clave: 202600</div>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- MODO B: CREAR CUENTA (CON PIN DE 6 NÚMEROS) -->
+        <!-- MODO B: CREAR CUENTA REAL (CONTRASEÑA + NOTIFICACIÓN AL CORREO) -->
         <div id="authRegistroPanel" class="hidden">
-          <div class="flex justify-end mb-3">
-            <button type="button" onclick="autofillIdentidad()"
-              class="text-sm font-bold text-provi-700 hover:underline flex items-center gap-1">
-              <i data-lucide="sparkles" class="w-4 h-4"></i> Autocompletar
-            </button>
-          </div>
-
           <form id="regForm" onsubmit="registrarIdentidad(event)" novalidate class="space-y-3.5">
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label for="fRut" class="block text-sm font-bold text-slate-700 mb-1">RUT</label>
-                <input id="fRut" inputmode="text" autocomplete="off" maxlength="12" placeholder="12.345.678-5"
+                <input id="fRut" inputmode="text" autocomplete="off" maxlength="12" placeholder="19.123.456-7"
                   class="w-full rounded-xl border border-slate-300 px-3.5 py-3 tabular font-extrabold text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
               </div>
               <div>
-                <label for="fPin" class="block text-sm font-bold text-slate-700 mb-1">PIN (6 números)</label>
-                <input id="fPin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="123456"
-                  class="w-full rounded-xl border border-slate-300 px-3.5 py-3 tabular font-extrabold text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-provi-400">
+                <label for="fPin" class="block text-sm font-bold text-slate-700 mb-1">Contraseña (mín. 6)</label>
+                <div class="relative">
+                  <input id="fPin" type="password" autocomplete="new-password" placeholder="Tu clave"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-3 pr-10 font-extrabold text-base focus:outline-none focus:ring-2 focus:ring-provi-400">
+                  <button type="button" onclick="togglePassWeb('fPin','regEye')"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-500 grid place-items-center">
+                    <i id="regEye" data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
               </div>
             </div>
 
             <div>
-              <label for="fNombre" class="block text-sm font-bold text-slate-700 mb-1">Nombre y apellidos</label>
-              <input id="fNombre" autocomplete="off" placeholder="Camila Fuentes Rojas"
+              <label for="fNombre" class="block text-sm font-bold text-slate-700 mb-1">Nombre y apellido</label>
+              <input id="fNombre" autocomplete="name" placeholder="Ej: Valentina Pérez"
                 class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base font-medium focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
             <div>
-              <label for="fCorreo" class="block text-sm font-bold text-slate-700 mb-1">Correo</label>
-              <input id="fCorreo" type="email" autocomplete="off" placeholder="nombre@correo.cl"
+              <label for="fCorreo" class="block text-sm font-bold text-slate-700 mb-1">Correo electrónico</label>
+              <input id="fCorreo" type="email" autocomplete="email" placeholder="nombre@correo.cl"
                 class="w-full rounded-xl border border-slate-300 px-3.5 py-3 text-base font-medium focus:outline-none focus:ring-2 focus:ring-provi-400">
             </div>
 
@@ -249,21 +259,24 @@
   <!-- =====================================================================
        PASO 2: PORTAL DEL USUARIO (SOLO VISIBLE DESPUÉS DE INICIAR SESIÓN)
   ===================================================================== -->
-  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full">
+  <main id="userPortalView" class="hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full space-y-6">
 
-    <!-- ============ SUB-VISTA 1: CATÁLOGO SIMPLE + CALENDARIO (IZQ) Y HORAS LINEALES (DER) ============ -->
+    <!-- Banner Cowork Activo (si está dentro del Cowork, permite registrar salida desde el celular) -->
+    <div id="portalCoworkBanner"></div>
+
+    <!-- ============ SUB-VISTA 1: CATÁLOGO + CALENDARIO + HORAS ============ -->
     <section id="portalSecReservar" class="space-y-6">
-      <!-- 4 Rectángulos de Espacios: SOLO Ícono y Título Grande -->
       <div id="espacios" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
-
-      <!-- Agenda dividida: Calendario a la izquierda + Horas lineales hacia abajo a la derecha -->
       <div id="agenda"></div>
     </section>
 
-    <!-- ============ SUB-VISTA 2: MIS RESERVAS E HISTORIAL ============ -->
+    <!-- ============ SUB-VISTA 2: MIS RESERVAS E HISTORIAL (MÁX. 30 DÍAS) ============ -->
     <section id="portalSecHistorial" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-2xl font-extrabold text-navy-900">Mis Reservas</h2>
+        <div class="flex items-center gap-3">
+          <h2 class="text-2xl font-extrabold text-navy-900">Mis Reservas</h2>
+          <span class="text-xs font-bold bg-slate-200/80 text-slate-600 rounded-full px-3 py-1">Últimos 30 días</span>
+        </div>
         <button type="button" onclick="cambiarSeccionPortal('reservar')"
           class="rounded-2xl bg-provi-600 hover:bg-provi-700 text-white text-base font-bold px-5 py-3 flex items-center gap-2 transition">
           <i data-lucide="plus" class="w-5 h-5"></i> Nueva Reserva
@@ -281,17 +294,64 @@
 
   </main>
 
+  <!-- Modal Real: Recuperar Contraseña con Código al Correo -->
+  <div id="modalRecuperarWeb" class="hidden fixed inset-0 z-50 bg-navy-950/75 backdrop-blur-sm grid place-items-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative">
+      <button type="button" onclick="cerrarModalRecuperarWeb()"
+        class="absolute right-4 top-4 w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 grid place-items-center text-slate-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="w-12 h-12 rounded-2xl bg-navy-900 text-provi-300 grid place-items-center mb-3">
+        <i data-lucide="key-round" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-2xl font-extrabold text-navy-900">Recuperar Contraseña</h3>
+
+      <form id="recWebStep1" onsubmit="solicitarCodigoWeb(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">RUT o Correo registrado</label>
+          <input id="recWebId" required placeholder="12.345.678-5 o tu@correo.cl"
+            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-base font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-provi-400">
+        </div>
+        <button type="submit" id="btnRecWebEnviar"
+          class="w-full rounded-2xl bg-navy-900 hover:bg-navy-800 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
+          <i data-lucide="mail" class="w-5 h-5 text-provi-300"></i>
+          <span>Enviar código de 6 dígitos</span>
+        </button>
+      </form>
+
+      <form id="recWebStep2" onsubmit="confirmarResetWeb(event)" class="hidden mt-4 space-y-4">
+        <div id="recWebInfoCorreo" class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-sm font-semibold text-emerald-900"></div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Código de 6 dígitos</label>
+          <input id="recWebCodigo" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="off"
+            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-2xl font-black tracking-[0.3em] text-center tabular text-navy-900">
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1">Nueva contraseña (mín. 6 caracteres)</label>
+          <input id="recWebNuevaPass" type="password" placeholder="Nueva contraseña" autocomplete="new-password"
+            class="w-full rounded-2xl border border-slate-300 px-4 py-3.5 text-base font-bold text-navy-900">
+        </div>
+        <button type="submit" id="btnRecWebGuardar"
+          class="w-full rounded-2xl bg-provi-600 hover:bg-provi-700 text-white font-extrabold py-3.5 text-base flex items-center justify-center gap-2 transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Actualizar contraseña</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Pie minimalista -->
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-5 text-sm text-slate-400 flex flex-wrap items-center justify-between gap-3 w-full border-t border-slate-200/60 mt-auto">
-    <span>Hub Providencia</span>
+    <span>Hub Providencia · Municipalidad de Providencia</span>
     <div class="flex items-center gap-5">
-      <a href="/poster.html" class="text-provi-700 font-bold hover:underline flex items-center gap-1.5 transition">
-        <i data-lucide="file-text" class="w-4 h-4"></i>
-        <span>Póster A0</span>
-      </a>
       <a href="/totem" class="text-slate-500 hover:text-provi-700 font-semibold flex items-center gap-1.5 transition">
         <i data-lucide="tablet" class="w-4 h-4"></i>
         <span>Tótem iPad</span>
+      </a>
+      <a href="/admin" class="text-slate-500 hover:text-provi-700 font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="shield" class="w-4 h-4"></i>
+        <span>Admin</span>
       </a>
     </div>
   </footer>

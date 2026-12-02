@@ -1,25 +1,27 @@
 /* =====================================================================
-   ProviTech Solutions | Hub Providencia — Controlador Panel Admin Municipal (/admin)
-   - Acceso exclusivo protegido con PIN (ADMIN_PIN en .env)
-   - 4 vistas administrativas:
-     1) KPIs y Analítica (Chart.js)
-     2) Gestión Operativa de Reservas y Trazabilidad en Vivo
-     3) Padrón de Usuarios (Identidad Única Estandarizada)
-     4) Inspector de Base de Datos NoSQL (MongoDB Document Preview)
+   ProviTech Solutions | Hub Providencia — Panel Admin Municipal (/admin)
+   - Control visual en tiempo real de Salas y Laboratorios (ocupación, salidas, bloqueos)
+   - Control en vivo del Cowork (aforo real, entradas, salidas 1-clic, cierre de jornada)
+   - Estadísticas diarias por espacio + flujo mensual (6 meses) + horario punta + perfiles + CSV
+   - Trazabilidad completa (timeline de eventos + bitácora en vivo)
+   - Configuración y auditoría de correo SMTP real + Retención 30 días + Inspector NoSQL
 ===================================================================== */
 
 const STORAGE_PIN_KEY = 'provitech_admin_pin';
-const C_REAL = '#0891B2';
-const C_GHOST = '#E2603A';
 
 const AdminState = {
   pin: '',
   autenticado: false,
-  tabActual: 'metricas', // 'metricas' | 'reservas' | 'usuarios' | 'nosql'
+  tabActual: 'envivo', // 'envivo' | 'estadisticas' | 'trazabilidad' | 'usuarios' | 'sistema'
+  subTabTraz: 'reservas', // 'reservas' | 'bitacora'
   jsonTab: 'reservas_trazabilidad',
   dashboardData: null,
-  chEspacios: null,
-  chHoras: null
+  charts: {
+    diario: null,
+    mensual: null,
+    horas: null,
+    perfiles: null
+  }
 };
 
 function getSavedPin() {
@@ -34,32 +36,50 @@ function savePin(pin) {
   try {
     if (pin) sessionStorage.setItem(STORAGE_PIN_KEY, pin);
     else sessionStorage.removeItem(STORAGE_PIN_KEY);
-  } catch {
-    // ignore
-  }
+  } catch {}
 }
 
 function cambiarTabAdmin(tab) {
   AdminState.tabActual = tab;
-  const tabs = ['metricas', 'reservas', 'usuarios', 'nosql'];
+  const tabs = ['envivo', 'estadisticas', 'trazabilidad', 'usuarios', 'sistema'];
   tabs.forEach((t) => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
-    const viewEl = $('admView' + cap);
-    if (viewEl) viewEl.classList.toggle('hidden', t !== tab);
-
-    const btnEl = $('admTab' + cap);
-    if (btnEl) {
-      btnEl.className =
+    $('admView' + cap)?.classList.toggle('hidden', t !== tab);
+    const btn = $('admTab' + cap);
+    if (btn) {
+      btn.className =
         t === tab
-          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-navy-900 text-white flex items-center gap-2'
-          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2';
+          ? 'touch-btn px-4 py-2.5 rounded-xl text-sm font-extrabold transition bg-navy-900 text-white flex items-center gap-2'
+          : 'touch-btn px-4 py-2.5 rounded-xl text-sm font-extrabold transition text-slate-600 hover:bg-slate-100 flex items-center gap-2';
     }
   });
 
-  if (tab === 'reservas') renderTablaReservasAdmin();
+  if (tab === 'estadisticas' && AdminState.dashboardData) {
+    setTimeout(() => renderChartsAdmin(AdminState.dashboardData.estadisticas), 30);
+  }
+  if (tab === 'trazabilidad') renderTrazabilidadView();
   if (tab === 'usuarios') renderTablaUsuariosAdmin();
-  if (tab === 'nosql') renderInspectorNoSQL();
+  if (tab === 'sistema') renderSistemaView();
   if (window.lucide) window.lucide.createIcons();
+}
+
+function cambiarSubTabTraz(sub) {
+  AdminState.subTabTraz = sub;
+  const esRes = sub === 'reservas';
+  if ($('subTabRes')) {
+    $('subTabRes').className = esRes
+      ? 'px-4 py-2 rounded-lg text-xs font-extrabold bg-navy-900 text-white flex items-center gap-1.5'
+      : 'px-4 py-2 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1.5';
+  }
+  if ($('subTabBit')) {
+    $('subTabBit').className = !esRes
+      ? 'px-4 py-2 rounded-lg text-xs font-extrabold bg-navy-900 text-white flex items-center gap-1.5'
+      : 'px-4 py-2 rounded-lg text-xs font-extrabold text-slate-600 flex items-center gap-1.5';
+  }
+  $('trazFiltrosBox')?.classList.toggle('hidden', !esRes);
+  $('admTablaReservas')?.classList.toggle('hidden', !esRes);
+  $('admBitacoraVivo')?.classList.toggle('hidden', esRes);
+  renderTrazabilidadView();
 }
 
 function autocompletarPinDemo() {
@@ -99,7 +119,6 @@ async function autenticarPin(ev) {
     $('btnAdminLock')?.classList.remove('hidden');
     $('btnAdminLock')?.classList.add('inline-flex');
 
-    toast('Acceso Municipal Concedido', 'Panel de coordinación y analítica desbloqueado.', 'ok');
     await cargarDashboardAdmin();
   } catch (err) {
     if (errEl) {
@@ -119,12 +138,10 @@ function cerrarSesionAdmin() {
   $('pinGate')?.classList.remove('hidden');
   $('btnAdminReset')?.classList.add('hidden');
   $('btnAdminLock')?.classList.add('hidden');
-  toast('Panel bloqueado', 'Sesión administrativa cerrada.', 'info');
 }
 
 async function cargarDashboardAdmin() {
   if (!AdminState.autenticado || !AdminState.pin) return;
-
   try {
     const data = await apiFetch('/api/admin/dashboard', {
       headers: { 'x-admin-pin': AdminState.pin }
@@ -132,47 +149,308 @@ async function cargarDashboardAdmin() {
     AdminState.dashboardData = data;
     renderDashboardAdminUI();
   } catch (err) {
-    if (err.status === 401) {
-      cerrarSesionAdmin();
+    if (err.status === 401) cerrarSesionAdmin();
+  }
+}
+
+/* ---- Render Principal ---- */
+function renderDashboardAdminUI() {
+  const data = AdminState.dashboardData;
+  if (!data) return;
+
+  const k = data.kpis;
+  const cols = data.colecciones || {};
+
+  if ($('admCountReservas')) $('admCountReservas').textContent = String((cols.reservas_trazabilidad || []).length);
+  if ($('admCountUsuarios')) $('admCountUsuarios').textContent = String(k.usuariosTotal ?? (cols.usuarios || []).length);
+
+  // Botón Modo Demo
+  const btnDemo = $('btnToggleDemoMode');
+  const dotDemo = $('dotDemoMode');
+  const txtDemo = $('txtDemoMode');
+  if (btnDemo && dotDemo && txtDemo) {
+    if (data.demoMode) {
+      btnDemo.className = 'rounded-xl border px-3.5 py-2 text-xs font-bold flex items-center gap-2 transition bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
+      dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 animate-pulse';
+      txtDemo.textContent = 'Modo Demo';
     } else {
-      console.error('[Admin] Error al cargar dashboard:', err.message);
+      btnDemo.className = 'rounded-xl border px-3.5 py-2 text-xs font-bold flex items-center gap-2 transition bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100';
+      dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+      txtDemo.textContent = 'Horario Real';
     }
   }
+
+  // 4 KPIs Visuales (Minimalistas: Ícono grande + Número gigante + Etiqueta corta)
+  const kpiCard = (ic, bg, tit, val, badge = '') => `
+    <div class="bg-white rounded-3xl shadow-card border border-slate-200/75 p-5 flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl grid place-items-center shrink-0 ${bg}">
+        <i data-lucide="${ic}" class="w-7 h-7"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-slate-400 uppercase tracking-wider truncate">${esc(tit)}</div>
+        <div class="text-3xl font-black text-navy-900 tabular leading-tight mt-0.5">${esc(val)}</div>
+        ${badge ? `<div class="text-xs font-bold text-slate-500 mt-0.5 truncate">${esc(badge)}</div>` : ''}
+      </div>
+    </div>`;
+
+  if ($('kpis')) {
+    $('kpis').innerHTML =
+      kpiCard('footprints', 'bg-provi-50 text-provi-700', 'Personas Hoy', String(k.personasTotalHoy), `Salas: ${k.personasSalasHoy} · Cowork: ${k.coworkEntradasHoy}`) +
+      kpiCard('laptop', 'bg-emerald-50 text-emerald-700', 'Cowork Ahora', `${k.coworkDentroAhora}/${k.coworkCapacidad}`, k.coworkPromedioMin ? `Prom. ${fmtDuracion(k.coworkPromedioMin)}` : 'Uso libre') +
+      kpiCard('door-open', 'bg-rose-50 text-rose-600', 'Salas En Uso', `${k.salasOcupadasAhora}/${k.salasTotal}`, k.pendientesAhora ? `${k.pendientesAhora} esperando` : 'Al día') +
+      kpiCard('calendar-range', 'bg-navy-50 text-navy-800', 'Flujo Mes', String(k.flujoMesActual), `Asistencia ${Math.round(k.tasaAsistenciaPct)}%`);
+  }
+
+  renderSalasEnVivo(data.salasEnVivo || []);
+  renderCoworkEnVivo(data.coworkEnVivo || {});
+
+  if (AdminState.tabActual === 'estadisticas') {
+    renderChartsAdmin(data.estadisticas);
+  }
+  if (AdminState.tabActual === 'trazabilidad') {
+    renderTrazabilidadView();
+  }
+  if (AdminState.tabActual === 'usuarios') {
+    renderTablaUsuariosAdmin();
+  }
+  if (AdminState.tabActual === 'sistema') {
+    renderSistemaView();
+  }
+
+  if (window.lucide) window.lucide.createIcons();
 }
 
-async function alternarModoDemoServidor() {
-  if (!AdminState.autenticado || !AdminState.dashboardData) return;
-  const nuevoModo = !AdminState.dashboardData.demoMode;
+/* ---- Vista 1A: Mapa Visual de Salas y Laboratorios en Tiempo Real ---- */
+function renderSalasEnVivo(salas) {
+  const grid = $('salasEnVivoGrid');
+  if (!grid) return;
+
+  const soloSalas = salas.filter((s) => s.espacio_id !== 'cowork');
+  const now = serverNow();
+
+  grid.innerHTML = soloSalas
+    .map((s) => {
+      const cfg = {
+        libre: {
+          border: 'border-emerald-200 bg-white',
+          iconBg: 'bg-emerald-50 text-emerald-600',
+          dot: 'bg-emerald-500',
+          badge: 'bg-emerald-100 text-emerald-800',
+          label: 'Libre'
+        },
+        ocupada: {
+          border: 'border-rose-300 bg-rose-50/30',
+          iconBg: 'bg-rose-100 text-rose-600',
+          dot: 'bg-rose-500 animate-pulse',
+          badge: 'bg-rose-100 text-rose-800',
+          label: 'Ocupada'
+        },
+        pendiente: {
+          border: 'border-amber-300 bg-amber-50/40',
+          iconBg: 'bg-amber-100 text-amber-700',
+          dot: 'bg-amber-500 animate-pulse',
+          badge: 'bg-amber-100 text-amber-800',
+          label: 'Esperando'
+        },
+        bloqueada: {
+          border: 'border-slate-300 bg-slate-100/70',
+          iconBg: 'bg-slate-200 text-slate-600',
+          dot: 'bg-slate-500',
+          badge: 'bg-slate-200 text-slate-700',
+          label: 'Bloqueada'
+        }
+      }[s.estado_vivo] || {
+        border: 'border-slate-200 bg-white',
+        iconBg: 'bg-slate-100 text-slate-600',
+        dot: 'bg-slate-400',
+        badge: 'bg-slate-100 text-slate-700',
+        label: 'Libre'
+      };
+
+      let cuerpoEstado = `<div class="text-xs font-bold text-slate-400 py-1">Disponible ahora</div>`;
+      let acciones = '';
+
+      if (s.estado_vivo === 'bloqueada') {
+        cuerpoEstado = `<div class="text-xs font-bold text-slate-600 truncate">${esc(s.motivo_bloqueo || 'En mantenimiento')}</div>`;
+      } else if (s.ocupante_actual) {
+        const occ = s.ocupante_actual;
+        const mins = occ.confirmado_en ? minutosDesde(occ.confirmado_en, now) : 0;
+        cuerpoEstado = `
+          <div class="rounded-2xl bg-white border border-rose-200/80 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm text-navy-900 truncate">${esc(occ.usuario_nombre)}</div>
+              <div class="text-xs font-bold text-slate-500 tabular">${esc(occ.inicio)}–${esc(occ.fin)} · ${fmtDuracion(mins)}</div>
+            </div>
+            <button type="button" onclick="adminFinalizarSala('${occ.reserva_id}')"
+              class="touch-btn shrink-0 rounded-xl bg-amber-500 hover:bg-amber-400 text-white font-extrabold px-3 py-2 text-xs flex items-center gap-1">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Salida
+            </button>
+          </div>`;
+      } else if (s.en_espera_actual) {
+        const esp = s.en_espera_actual;
+        const rem = esp.deadline_ts ? Math.max(0, esp.deadline_ts - now) : 0;
+        cuerpoEstado = `
+          <div class="rounded-2xl bg-white border border-amber-200 p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-extrabold text-sm text-navy-900 truncate">${esc(esp.usuario_nombre)}</div>
+              <span class="font-mono text-sm font-black text-amber-700 tabular" data-deadline="${esp.deadline_ts}">${fmtTimer(rem)}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="adminConfirmarCheckin('${esp.reserva_id}')"
+                class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-1.5 text-xs flex items-center justify-center gap-1">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i> Ingreso
+              </button>
+              <button type="button" onclick="adminExpirarNoShow('${esp.reserva_id}')"
+                class="touch-btn rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold py-1.5 text-xs flex items-center justify-center gap-1">
+                <i data-lucide="ghost" class="w-3.5 h-3.5"></i> No-Show
+              </button>
+            </div>
+          </div>`;
+      }
+
+      acciones = s.habilitado
+        ? `<button type="button" onclick="adminToggleEspacio('${s.espacio_id}', false)" title="Bloquear espacio"
+            class="touch-btn rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3 py-1.5 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Bloquear
+          </button>`
+        : `<button type="button" onclick="adminToggleEspacio('${s.espacio_id}', true)" title="Habilitar espacio"
+            class="touch-btn rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-1.5 text-xs flex items-center gap-1.5 transition">
+            <i data-lucide="unlock" class="w-3.5 h-3.5"></i> Habilitar
+          </button>`;
+
+      return `
+        <div class="rounded-3xl border-2 shadow-card p-5 flex flex-col justify-between gap-4 transition ${cfg.border}">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl grid place-items-center shrink-0 ${cfg.iconBg}">
+                <i data-lucide="${esc(s.icon || 'door-open')}" class="w-6 h-6"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="font-black text-base text-navy-900 truncate">${esc(s.nombre)}</div>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold rounded-full px-2.5 py-0.5 mt-0.5 ${cfg.badge}">
+                  <span class="w-2 h-2 rounded-full ${cfg.dot}"></span>
+                  ${cfg.label}
+                </span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-2xl font-black text-navy-900 tabular leading-none">${s.personas_hoy}</div>
+              <div class="text-[11px] font-bold text-slate-400">hoy</div>
+            </div>
+          </div>
+
+          <div>${cuerpoEstado}</div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200/60">
+            <span class="text-xs font-bold text-slate-400">${esc(s.aforo || '')}</span>
+            ${acciones}
+          </div>
+        </div>`;
+    })
+    .join('');
+}
+
+/* ---- Vista 1B: Panel Cowork en Tiempo Real ---- */
+function renderCoworkEnVivo(cw) {
+  const line = $('coworkResumenLine');
+  const barEl = $('coworkAforoBar');
+  const grid = $('coworkPersonasActivasGrid');
+  if (!barEl || !grid) return;
+
+  const pct = cw.porcentaje || 0;
+  const barColor = pct >= 85 ? 'bg-rose-500' : pct >= 60 ? 'bg-amber-500' : 'bg-emerald-500';
+
+  if (line) {
+    line.textContent = `${cw.dentroAhora || 0} dentro ahora · ${cw.entradasHoy || 0} entradas hoy · ${cw.salidasHoy || 0} salidas${
+      cw.promedioMin ? ` · Promedio ${fmtDuracion(cw.promedioMin)}` : ''
+    }`;
+  }
+
+  barEl.innerHTML = `
+    <div class="flex items-center justify-between text-xs font-extrabold text-slate-600 mb-1.5">
+      <span>Aforo actual</span>
+      <span class="tabular">${cw.dentroAhora || 0} / ${cw.capacidad || 40} (${pct}%) · ${cw.libres || 0} libres</span>
+    </div>
+    <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden">
+      <div class="h-full rounded-full transition-all duration-500 ${barColor}" style="width:${Math.min(100, pct)}%"></div>
+    </div>`;
+
+  const activas = cw.visitasActivas || [];
+  if (!activas.length) {
+    grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-2xl border border-dashed border-slate-200 p-6 text-center text-sm font-bold text-slate-400">
+      Sin personas dentro del Cowork en este momento
+    </div>`;
+    return;
+  }
+
+  const now = serverNow();
+  grid.innerHTML = activas
+    .map((v) => {
+      const mins = minutosDesde(v.hora_entrada, now);
+      return `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 grid place-items-center shrink-0">
+              <i data-lucide="user" class="w-5 h-5"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm text-navy-900 truncate">${esc(v.usuario_nombre)}</div>
+              <div class="text-xs font-bold text-slate-500 tabular">
+                ${fmtHoraIso(v.hora_entrada)} · <span data-cowork-elapsed="${esc(v.hora_entrada)}">${fmtDuracion(mins)}</span>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="adminSalidaCowork('${v._id}')"
+            class="touch-btn shrink-0 rounded-xl bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-700 border border-rose-200 font-extrabold px-3 py-2 text-xs flex items-center gap-1 transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Salida
+          </button>
+        </div>`;
+    })
+    .join('');
+}
+
+/* ---- Acciones en Vivo (Salas + Cowork) ---- */
+async function adminToggleEspacio(espId, habilitado) {
+  let motivo = '';
+  if (!habilitado) {
+    motivo = window.prompt('Motivo del bloqueo (ej: Mantenimiento, Evento Municipal):', 'Mantenimiento') || 'Bloqueado por administración';
+  }
   try {
-    const res = await apiFetch('/api/admin/demo-mode', {
+    await apiFetch(`/api/admin/espacios/${encodeURIComponent(espId)}/estado`, {
       method: 'POST',
       headers: { 'x-admin-pin': AdminState.pin },
-      body: JSON.stringify({ demoMode: nuevoModo })
+      body: JSON.stringify({ habilitado, motivo })
     });
-    toast(
-      res.demoMode ? 'Modo Demo Activado' : 'Modo Horario Oficial Activado',
-      res.demoMode
-        ? 'La tolerancia de 15 min comienza a correr inmediatamente al crear la reserva.'
-        : 'La tolerancia de 15 min corre a partir de la hora de inicio del bloque.',
-      'info'
-    );
+    toast(habilitado ? 'Espacio habilitado' : 'Espacio bloqueado', espId, 'info');
     await cargarDashboardAdmin();
   } catch (err) {
-    toast('No se pudo cambiar Modo Demo', err.message, 'bad');
+    toast('Error', err.message, 'bad');
   }
 }
 
-/* ---- Acciones Operativas del Administrador sobre Reservas ---- */
+async function adminFinalizarSala(reservaId) {
+  try {
+    await apiFetch(`/api/reservas/${encodeURIComponent(reservaId)}/salida`, {
+      method: 'POST',
+      body: JSON.stringify({ metodo: 'admin_manual_salida' })
+    });
+    toast('Salida registrada', 'La sala quedó libre inmediatamente.', 'ok');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
 async function adminConfirmarCheckin(id) {
   try {
     await apiFetch('/api/checkin', {
       method: 'POST',
       body: JSON.stringify({ reserva_id: id, metodo: 'admin_manual' })
     });
-    toast('Check-in confirmado por Admin', `Reserva ${id} pasada a En Uso.`, 'ok');
+    toast('Check-in confirmado', '', 'ok');
     await cargarDashboardAdmin();
   } catch (err) {
-    toast('Error al confirmar', err.message, 'bad');
+    toast('Error', err.message, 'bad');
   }
 }
 
@@ -182,137 +460,296 @@ async function adminExpirarNoShow(id) {
       method: 'POST',
       body: JSON.stringify({ reserva_id: id })
     });
-    toast('Liberada por No-Show', `El bloque de la reserva ${id} volvió al catálogo.`, 'info');
+    toast('Liberada por No-Show', '', 'info');
     await cargarDashboardAdmin();
   } catch (err) {
-    toast('Error al liberar', err.message, 'bad');
+    toast('Error', err.message, 'bad');
   }
 }
 
 async function adminCancelarReserva(id) {
   try {
-    await apiFetch(`/api/reservas/${encodeURIComponent(id)}/cancelar`, {
-      method: 'POST'
+    await apiFetch(`/api/reservas/${encodeURIComponent(id)}/liberar`, {
+      method: 'POST',
+      body: JSON.stringify({ metodo: 'admin_manual' })
     });
-    toast('Reserva cancelada por Admin', `Reserva ${id} cancelada.`, 'info');
+    toast('Reserva liberada', '', 'info');
     await cargarDashboardAdmin();
   } catch (err) {
-    toast('Error al cancelar', err.message, 'bad');
+    toast('Error', err.message, 'bad');
   }
 }
 
-function selJson(colName) {
-  AdminState.jsonTab = colName;
-  renderInspectorNoSQL();
-  if ($('jsonView')) $('jsonView').scrollTop = 0;
-}
-
-function jsonHTML(txt) {
-  return esc(txt)
-    .replace(
-      /(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\b\d+(?:\.\d+)?\b)/g,
-      (m, str, colon, bool, nul, num) =>
-        str
-          ? colon
-            ? `<span class="json-key">${str}</span>${colon}`
-            : `<span class="json-str">${str}</span>`
-          : bool
-            ? `<span class="json-bool">${bool}</span>`
-            : nul
-              ? `<span class="json-null">${nul}</span>`
-              : `<span class="json-num">${num}</span>`
-    )
-    .replace(/^(\/\/.*)$/m, '<span class="json-null">$1</span>');
-}
-
-function renderDashboardAdminUI() {
-  const data = AdminState.dashboardData;
-  if (!data) return;
-
-  const k = data.kpis;
-  const cols = data.colecciones || {};
-
-  if ($('admCountReservas')) $('admCountReservas').textContent = String((cols.reservas_trazabilidad || []).length);
-  if ($('admCountUsuarios')) $('admCountUsuarios').textContent = String((cols.usuarios || []).length);
-
-  const btnDemo = $('btnToggleDemoMode');
-  const dotDemo = $('dotDemoMode');
-  const txtDemo = $('txtDemoMode');
-  if (btnDemo && dotDemo && txtDemo) {
-    if (data.demoMode) {
-      btnDemo.className =
-        'rounded-xl border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100';
-      dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 animate-pulse';
-      txtDemo.textContent = 'Modo Demo Activo (Tolerancia inmediata 15m)';
-    } else {
-      btnDemo.className =
-        'rounded-xl border px-3.5 py-2 text-xs font-semibold flex items-center gap-2 transition bg-emerald-50 border-emerald-200 text-emerald-900 hover:bg-emerald-100';
-      dotDemo.className = 'inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
-      txtDemo.textContent = 'Modo Horario Oficial (Inicio bloque + 15m)';
-    }
-  }
-
-  const kpiCard = (ic, col, tit, val, sub) => `
-    <div class="bg-white rounded-2xl shadow-card border border-slate-200/70 p-4 sm:p-5">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl grid place-items-center ${col}">
-          <i data-lucide="${ic}" class="w-[18px] h-[18px]"></i>
-        </div>
-        <div class="text-xs sm:text-[13px] font-medium text-slate-500 leading-tight">${esc(tit)}</div>
-      </div>
-      <div class="mt-3 text-3xl sm:text-4xl font-extrabold text-navy-900 tabular tracking-tight">${esc(val)}</div>
-      <div class="text-xs text-slate-500 mt-1">${esc(sub)}</div>
-    </div>`;
-
-  if ($('kpis')) {
-    $('kpis').innerHTML =
-      kpiCard(
-        'trending-up',
-        'bg-provi-50 text-provi-700',
-        'Tasa de Ocupación Efectiva',
-        k.ocupacionPct.toFixed(1).replace('.', ',') + '%',
-        `${k.totalReal} de ${k.ofertados} bloques ofertados con check-in`
-      ) +
-      kpiCard(
-        'user-x',
-        'bg-orange-50 text-orange-700',
-        'Tasa de Inasistencias / No-Shows',
-        k.noshowPct.toFixed(1).replace('.', ',') + '%',
-        `${k.totalGhost} no-shows de ${k.totalReal + k.totalGhost} reservas · ${k.pendientesAhora} en espera ahora`
-      ) +
-      kpiCard(
-        'recycle',
-        'bg-emerald-50 text-emerald-700',
-        'Bloques Recuperados por Check-in Automático',
-        String(k.totalGhost),
-        `${k.recuperadosSesion} en esta sesión · liberados a los 15 min`
-      ) +
-      kpiCard(
-        'piggy-bank',
-        'bg-navy-50 text-navy-800',
-        'Total Ahorro en Licencias',
-        k.ahorroLicencias || '$0 CLP',
-        'Costo de licenciamiento · 100% Open Source'
-      );
-  }
-
-  if (window.Chart && data.charts) {
-    if (!AdminState.chEspacios || !AdminState.chHoras) {
-      crearChartsAdmin(data.charts);
-    } else {
-      AdminState.chEspacios.data.datasets[0].data = data.charts.real;
-      AdminState.chEspacios.data.datasets[1].data = data.charts.ghost;
-      AdminState.chEspacios.update();
-
-      AdminState.chHoras.data.datasets[0].data = data.charts.horasData;
-      AdminState.chHoras.update();
-    }
-  }
-
-  renderTablaReservasAdmin();
-  renderTablaUsuariosAdmin();
-  renderInspectorNoSQL();
+function abrirModalEntradaCowork() {
+  $('modalEntradaCowork')?.classList.remove('hidden');
+  if ($('cwAdminRut')) $('cwAdminRut').value = '';
+  if ($('cwAdminNombre')) $('cwAdminNombre').value = '';
+  $('cwAdminRut')?.focus();
   if (window.lucide) window.lucide.createIcons();
+}
+
+function cerrarModalEntradaCowork() {
+  $('modalEntradaCowork')?.classList.add('hidden');
+}
+
+async function submitEntradaCoworkAdmin(ev) {
+  if (ev) ev.preventDefault();
+  const rut = ($('cwAdminRut')?.value || '').trim();
+  const nombre_visitante = ($('cwAdminNombre')?.value || '').trim();
+  if (!rut && !nombre_visitante) {
+    toast('Ingresa RUT o nombre', '', 'warn');
+    return;
+  }
+  try {
+    await apiFetch('/api/cowork/entrada', {
+      method: 'POST',
+      body: JSON.stringify({ rut: rut || undefined, nombre_visitante: nombre_visitante || undefined, metodo: 'admin_manual' })
+    });
+    cerrarModalEntradaCowork();
+    toast('Ingreso Cowork registrado', '', 'ok');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('No se pudo registrar', err.message, 'bad');
+  }
+}
+
+async function adminSalidaCowork(visitaId) {
+  try {
+    const res = await apiFetch('/api/cowork/salida', {
+      method: 'POST',
+      body: JSON.stringify({ visita_id: visitaId, metodo: 'admin_manual' })
+    });
+    toast('Salida Cowork registrada', `Estadía: ${fmtDuracion(res.visita.duracion_min)}`, 'ok');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+async function adminCerrarJornadaCowork() {
+  try {
+    const res = await apiFetch('/api/admin/cowork/cerrar-jornada', {
+      method: 'POST',
+      headers: { 'x-admin-pin': AdminState.pin }
+    });
+    toast('Jornada cerrada', `${res.cerradas} salidas registradas.`, 'info');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+/* ---- Vista 2: Estadísticas Diarias y Mensuales (Chart.js) ---- */
+function destroyChart(key) {
+  if (AdminState.charts[key]) {
+    AdminState.charts[key].destroy();
+    AdminState.charts[key] = null;
+  }
+}
+
+function renderChartsAdmin(est) {
+  if (!window.Chart || !est || !AdminState.dashboardData) return;
+  const k = AdminState.dashboardData.kpis;
+
+  // Mini pills resumen
+  const mini = $('statsMiniCards');
+  if (mini) {
+    mini.innerHTML = [
+      ['Asistencia', `${Math.round(k.tasaAsistenciaPct)}%`, 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+      ['No-Shows recuperados', String(k.bloquesRecuperados), 'bg-amber-50 text-amber-800 border-amber-200'],
+      ['Estadía Cowork', k.coworkPromedioMin ? fmtDuracion(k.coworkPromedioMin) : '—', 'bg-provi-50 text-provi-800 border-provi-200'],
+      ['Comunidad', `${k.usuariosTotal} usuarios`, 'bg-navy-50 text-navy-800 border-navy-100']
+    ]
+      .map(
+        ([t, v, cls]) => `<span class="inline-flex items-center gap-2 text-xs font-extrabold border rounded-full px-3.5 py-1.5 ${cls}">
+          <span class="opacity-70">${esc(t)}:</span> <strong class="tabular">${esc(v)}</strong>
+        </span>`
+      )
+      .join('');
+  }
+
+  window.Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  window.Chart.defaults.color = '#64748B';
+
+  const grid = { color: '#EEF2F6', drawTicks: false };
+  const tip = { backgroundColor: '#0A1F44', padding: 10, cornerRadius: 10 };
+
+  // 1. Flujo Diario por Espacio
+  destroyChart('diario');
+  const diario = est.diariasPorEspacio || [];
+  if ($('chDiarioEspacios')) {
+    AdminState.charts.diario = new window.Chart($('chDiarioEspacios'), {
+      type: 'bar',
+      data: {
+        labels: diario.map((d) => d.nombre.replace('Laboratorio ', '')),
+        datasets: [
+          {
+            label: 'Personas hoy',
+            data: diario.map((d) => d.personasHoy),
+            backgroundColor: ['#0891B2', '#0A1F44', '#14B8A6', '#6366F1', '#8B5CF6', '#00B0C7'],
+            borderRadius: 8,
+            maxBarThickness: 36
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tip },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, ticks: { stepSize: 1 }, grid }
+        }
+      }
+    });
+  }
+
+  // 2. Flujo Mensual (Salas vs Cowork últimos 6 meses)
+  destroyChart('mensual');
+  const mens = est.mensuales || [];
+  if ($('chMensual')) {
+    AdminState.charts.mensual = new window.Chart($('chMensual'), {
+      type: 'bar',
+      data: {
+        labels: mens.map((m) => m.label),
+        datasets: [
+          {
+            label: 'Cowork',
+            data: mens.map((m) => m.cowork),
+            backgroundColor: '#00B0C7',
+            borderRadius: 6
+          },
+          {
+            label: 'Salas y Labs',
+            data: mens.map((m) => m.salas),
+            backgroundColor: '#0A1F44',
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 10 } },
+          tooltip: tip
+        },
+        scales: {
+          x: { stacked: true, grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, grid }
+        }
+      }
+    });
+  }
+
+  // 3. Horario Punta
+  destroyChart('horas');
+  if ($('chHoras')) {
+    AdminState.charts.horas = new window.Chart($('chHoras'), {
+      type: 'line',
+      data: {
+        labels: est.horasLabels || [],
+        datasets: [
+          {
+            label: 'Personas',
+            data: est.horasData || [],
+            borderColor: '#0891B2',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            backgroundColor: 'rgba(8,145,178,.12)',
+            pointRadius: 4,
+            pointBackgroundColor: '#0891B2'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: tip },
+        scales: {
+          x: { grid: { display: false } },
+          y: { beginAtZero: true, ticks: { stepSize: 1 }, grid }
+        }
+      }
+    });
+  }
+
+  // 4. Perfil de Usuarios (Dona) + Top Comunas
+  destroyChart('perfiles');
+  const perf = est.porPerfil || {};
+  if ($('chPerfiles')) {
+    AdminState.charts.perfiles = new window.Chart($('chPerfiles'), {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(perf),
+        datasets: [
+          {
+            data: Object.values(perf),
+            backgroundColor: ['#0A1F44', '#00B0C7', '#10B981'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: {
+          legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 9 } },
+          tooltip: tip
+        }
+      }
+    });
+  }
+
+  const comunasEl = $('topComunasBox');
+  if (comunasEl) {
+    const entries = Object.entries(est.porComuna || {}).sort((a, b) => b[1] - a[1]);
+    const total = entries.reduce((acc, [, v]) => acc + v, 0) || 1;
+    comunasEl.innerHTML =
+      `<div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1">Comunas</div>` +
+      entries
+        .map(([c, n]) => {
+          const p = Math.round((n / total) * 100);
+          return `<div>
+            <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+              <span>${esc(c)}</span><span class="tabular">${n} (${p}%)</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full bg-provi-500 rounded-full" style="width:${p}%"></div>
+            </div>
+          </div>`;
+        })
+        .join('');
+  }
+}
+
+async function descargarReporteCsv() {
+  try {
+    const res = await fetch(`/api/admin/reporte.csv?pin=${encodeURIComponent(AdminState.pin)}`);
+    if (!res.ok) throw new Error('No se pudo exportar.');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `hub_providencia_${dateKey()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Reporte CSV descargado', '', 'ok');
+  } catch (err) {
+    toast('Error al exportar', err.message, 'bad');
+  }
+}
+
+/* ---- Vista 3: Trazabilidad (Reservas + Timeline + Bitácora) ---- */
+function renderTrazabilidadView() {
+  if (AdminState.subTabTraz === 'bitacora') {
+    renderBitacoraVivo();
+  } else {
+    renderTablaReservasAdmin();
+  }
 }
 
 function renderTablaReservasAdmin() {
@@ -333,7 +770,7 @@ function renderTablaReservasAdmin() {
   });
 
   if (!filtradas.length) {
-    container.innerHTML = `<div class="p-6 text-center text-sm text-slate-400">No se encontraron reservas con esos filtros.</div>`;
+    container.innerHTML = `<div class="p-8 text-center text-sm font-bold text-slate-400">Sin reservas registradas</div>`;
     return;
   }
 
@@ -341,12 +778,11 @@ function renderTablaReservasAdmin() {
     <table class="w-full text-left border-collapse text-xs sm:text-sm">
       <thead>
         <tr class="border-b border-slate-200 text-slate-400 text-[11px] uppercase tracking-wider">
-          <th class="py-2.5 px-3">ID / Fecha</th>
+          <th class="py-2.5 px-3">Fecha</th>
           <th class="py-2.5 px-3">Usuario</th>
-          <th class="py-2.5 px-3">Espacio y Bloque</th>
+          <th class="py-2.5 px-3">Espacio</th>
           <th class="py-2.5 px-3">Estado</th>
-          <th class="py-2.5 px-3">Trazabilidad</th>
-          <th class="py-2.5 px-3 text-right">Acciones Admin</th>
+          <th class="py-2.5 px-3 text-right">Control</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
@@ -354,66 +790,49 @@ function renderTablaReservasAdmin() {
           .map((r) => {
             const e = ESTADO_UI[r.estado] || ESTADO_UI.agendada;
             const remMs = r.deadline_ts ? Math.max(0, r.deadline_ts - serverNow()) : 0;
-            const evCount = Array.isArray(r.eventos) ? r.eventos.length : 0;
-            const ultEv = Array.isArray(r.eventos) && r.eventos.length ? r.eventos[r.eventos.length - 1] : null;
 
             return `<tr class="hover:bg-slate-50/80">
               <td class="py-3 px-3">
-                <div class="font-mono font-bold text-navy-900">${esc(r._id)}</div>
-                <div class="text-xs text-slate-400 tabular">${esc(r.fecha)}</div>
+                <div class="font-bold text-navy-900 tabular">${esc(r.fecha)}</div>
+                <div class="text-[11px] font-mono text-slate-400">${esc(r._id)}</div>
               </td>
               <td class="py-3 px-3">
-                <div class="font-semibold text-navy-900">${esc(r.usuario_nombre)}</div>
-                <div class="text-xs font-mono text-slate-500">${esc(r.usuario_rut)}</div>
+                <div class="font-bold text-navy-900">${esc(r.usuario_nombre)}</div>
+                <div class="text-xs font-mono text-slate-400">${esc(r.usuario_rut)}</div>
               </td>
               <td class="py-3 px-3">
-                <div class="font-semibold text-slate-800">${esc(r.espacio_nombre)}</div>
+                <div class="font-bold text-slate-800">${esc(r.espacio_nombre)}</div>
                 <div class="text-xs text-slate-500 tabular">${
-                  r.slot === 'DIA' ? 'Pase Diario (09:00–18:00)' : `${r.bloque?.inicio} – ${r.bloque?.fin}`
-                }</div>
+                  r.slot === 'DIA' ? '09:00–18:00' : `${r.bloque?.inicio}–${r.bloque?.fin}`
+                }${r.duracion_min ? ` · ${fmtDuracion(r.duracion_min)}` : ''}</div>
               </td>
               <td class="py-3 px-3">
-                <span class="inline-flex items-center gap-1 text-xs font-semibold border rounded-full px-2.5 py-0.5 ${e.cls}">
+                <span class="inline-flex items-center gap-1 text-xs font-bold border rounded-full px-2.5 py-0.5 ${e.cls}">
                   <i data-lucide="${e.icon}" class="w-3 h-3"></i>
                   ${
                     r.estado === 'pendiente_checkin' && r.deadline_ts
-                      ? `Espera (<span class="tabular" data-deadline="${r.deadline_ts}">${fmtTimer(remMs)}</span>)`
+                      ? `<span class="tabular" data-deadline="${r.deadline_ts}">${fmtTimer(remMs)}</span>`
                       : esc(e.txt)
                   }
                 </span>
               </td>
-              <td class="py-3 px-3">
-                <div class="text-xs text-slate-600 font-medium">${evCount} evento${evCount === 1 ? '' : 's'}</div>
-                ${
-                  ultEv
-                    ? `<div class="text-[11px] font-mono text-slate-400">${esc(ultEv.tipo)}</div>`
-                    : ''
-                }
-              </td>
               <td class="py-3 px-3 text-right">
-                ${
-                  r.estado === 'pendiente_checkin'
-                    ? `<div class="inline-flex items-center gap-1.5">
-                        <button type="button" onclick="adminConfirmarCheckin('${r._id}')" title="Confirmar Check-in"
-                          class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 text-xs font-semibold transition">
-                          Confirmar
-                        </button>
-                        <button type="button" onclick="adminExpirarNoShow('${r._id}')" title="Liberar por No-Show"
-                          class="rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-1 text-xs font-semibold transition">
-                          No-Show
-                        </button>
-                        <button type="button" onclick="adminCancelarReserva('${r._id}')" title="Cancelar"
-                          class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 text-xs font-semibold transition">
-                          ✕
-                        </button>
-                      </div>`
-                    : r.estado === 'agendada'
-                      ? `<button type="button" onclick="adminCancelarReserva('${r._id}')"
-                          class="rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 text-xs font-semibold transition">
-                          Cancelar
-                        </button>`
-                      : `<span class="text-xs text-slate-400">—</span>`
-                }
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="verTimelineReserva('${r._id}')" title="Ver trazabilidad"
+                    class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 text-xs font-bold">
+                    Timeline
+                  </button>
+                  ${
+                    r.estado === 'pendiente_checkin'
+                      ? `<button type="button" onclick="adminConfirmarCheckin('${r._id}')" class="rounded-lg bg-emerald-600 text-white px-2.5 py-1 text-xs font-bold">Check-in</button>
+                         <button type="button" onclick="adminExpirarNoShow('${r._id}')" class="rounded-lg bg-amber-100 text-amber-800 px-2.5 py-1 text-xs font-bold">No-Show</button>`
+                      : r.estado === 'en_uso'
+                        ? `<button type="button" onclick="adminFinalizarSala('${r._id}')" class="rounded-lg bg-amber-500 text-white px-2.5 py-1 text-xs font-bold">Salida</button>`
+                        : r.estado === 'agendada'
+                          ? `<button type="button" onclick="adminCancelarReserva('${r._id}')" class="rounded-lg bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 text-xs font-bold">Liberar</button>`
+                          : ''
+                  }
+                </div>
               </td>
             </tr>`;
           })
@@ -423,40 +842,129 @@ function renderTablaReservasAdmin() {
   if (window.lucide) window.lucide.createIcons();
 }
 
+function verTimelineReserva(id) {
+  const todas = AdminState.dashboardData?.colecciones?.reservas_trazabilidad || [];
+  const r = todas.find((x) => x._id === id);
+  if (!r) return;
+
+  const evs = Array.isArray(r.eventos) ? r.eventos : [];
+  const body = $('modalAdminDetalleBody');
+  if (!body) return;
+
+  body.innerHTML = `
+    <div class="space-y-4">
+      <div>
+        <div class="text-xs font-mono text-slate-400">${esc(r._id)} · ${esc(r.fecha)}</div>
+        <h3 class="text-xl font-black text-navy-900 mt-0.5">${esc(r.espacio_nombre)}</h3>
+        <div class="text-sm font-bold text-slate-600">${esc(r.usuario_nombre)} (${esc(r.usuario_rut)})</div>
+      </div>
+      <div class="border-l-2 border-provi-400 pl-4 space-y-3">
+        ${evs
+          .map(
+            (ev) => `<div class="relative">
+              <span class="w-3 h-3 rounded-full bg-provi-500 absolute -left-[23px] top-1 border-2 border-white"></span>
+              <div class="font-bold text-sm text-navy-900">${esc(ev.tipo.replace(/_/g, ' '))}</div>
+              <div class="text-xs text-slate-500 tabular">${fmtHoraIso(ev.ts)}${ev.metodo ? ` · ${esc(ev.metodo)}` : ''}${
+              ev.duracion_min ? ` · ${fmtDuracion(ev.duracion_min)}` : ''
+            }</div>
+            </div>`
+          )
+          .join('')}
+      </div>
+    </div>`;
+
+  $('modalAdminDetalle')?.classList.remove('hidden');
+}
+
+function renderBitacoraVivo() {
+  const el = $('admBitacoraVivo');
+  if (!el || !AdminState.dashboardData) return;
+  const bit = AdminState.dashboardData.bitacora || [];
+  if (!bit.length) {
+    el.innerHTML = `<div class="p-8 text-center text-sm font-bold text-slate-400">Sin eventos recientes</div>`;
+    return;
+  }
+
+  const iconFor = (tipo) =>
+    ({
+      cowork_entrada: ['log-in', 'bg-emerald-50 text-emerald-700'],
+      cowork_salida: ['log-out', 'bg-amber-50 text-amber-700'],
+      check_in_confirmado: ['circle-check-big', 'bg-provi-50 text-provi-700'],
+      sala_salida: ['door-open', 'bg-teal-50 text-teal-700'],
+      liberada_no_show: ['ghost', 'bg-rose-50 text-rose-700'],
+      espacio_bloqueado: ['lock', 'bg-slate-200 text-slate-700'],
+      espacio_habilitado: ['unlock', 'bg-emerald-50 text-emerald-700'],
+      cuenta_creada: ['user-plus', 'bg-indigo-50 text-indigo-700']
+    }[tipo] || ['activity', 'bg-slate-100 text-slate-600']);
+
+  el.innerHTML = bit
+    .map((ev) => {
+      const [ic, cls] = iconFor(ev.tipo);
+      return `<div class="rounded-2xl border border-slate-100 bg-slate-50/70 px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl grid place-items-center shrink-0 ${cls}">
+            <i data-lucide="${ic}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-navy-900 truncate">${esc(ev.titulo)}</div>
+            <div class="text-xs text-slate-500 truncate">${esc(ev.usuario_nombre || ev.espacio_nombre || '')}${
+        ev.metodo ? ` · ${esc(ev.metodo)}` : ''
+      }</div>
+          </div>
+        </div>
+        <span class="shrink-0 text-xs font-mono font-bold text-slate-400 tabular">${fmtHoraIso(ev.ts)}</span>
+      </div>`;
+    })
+    .join('');
+
+  if (window.lucide) window.lucide.createIcons();
+}
+
+/* ---- Vista 4: Usuarios ---- */
 function renderTablaUsuariosAdmin() {
   const container = $('admTablaUsuarios');
   if (!container || !AdminState.dashboardData) return;
 
-  const usuarios = AdminState.dashboardData.colecciones?.usuarios || [];
+  const q = ($('admFiltroUsuario')?.value || '').trim().toLowerCase();
+  const usuarios = (AdminState.dashboardData.colecciones?.usuarios || []).filter((u) => {
+    if (!q) return true;
+    return `${u.rut} ${u.nombre} ${u.correo} ${u.comuna}`.toLowerCase().includes(q);
+  });
+
   container.innerHTML = `
     <table class="w-full text-left border-collapse text-xs sm:text-sm">
       <thead>
         <tr class="border-b border-slate-200 text-slate-400 text-[11px] uppercase tracking-wider">
+          <th class="py-2.5 px-3">Usuario</th>
           <th class="py-2.5 px-3">RUT</th>
-          <th class="py-2.5 px-3">Nombre y Correo</th>
-          <th class="py-2.5 px-3">Tipo</th>
-          <th class="py-2.5 px-3">Comuna</th>
-          <th class="py-2.5 px-3">Rubro Estandarizado</th>
-          <th class="py-2.5 px-3">Token QR Opaco</th>
-          <th class="py-2.5 px-3 text-center">Reservas Activas</th>
+          <th class="py-2.5 px-3">Perfil</th>
+          <th class="py-2.5 px-3">Comuna / Rubro</th>
+          <th class="py-2.5 px-3 text-center">Estado</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-100">
         ${usuarios
           .map(
             (u) => `<tr class="hover:bg-slate-50/80">
-              <td class="py-3 px-3 font-mono font-bold text-navy-900">${esc(u.rut)}</td>
               <td class="py-3 px-3">
-                <div class="font-semibold text-navy-900">${esc(u.nombre)}</div>
+                <div class="font-bold text-navy-900">${esc(u.nombre)}</div>
                 <div class="text-xs text-slate-400">${esc(u.correo)}</div>
               </td>
+              <td class="py-3 px-3 font-mono font-bold text-navy-900">${esc(u.rut)}</td>
               <td class="py-3 px-3">
-                <span class="text-xs font-semibold bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-2.5 py-0.5">${esc(u.tipo_usuario)}</span>
+                <span class="text-xs font-bold bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-2.5 py-0.5">${esc(u.tipo_usuario)}</span>
               </td>
-              <td class="py-3 px-3 text-slate-700">${esc(u.comuna)}</td>
-              <td class="py-3 px-3 text-slate-700">${esc(u.rubro)}</td>
-              <td class="py-3 px-3 font-mono text-xs text-slate-500">${esc(u.qr_token)}</td>
-              <td class="py-3 px-3 text-center font-bold tabular text-navy-900">${(u.reservas_activas || []).length}</td>
+              <td class="py-3 px-3">
+                <div class="font-semibold text-slate-700">${esc(u.comuna)}</div>
+                <div class="text-xs text-slate-400">${esc(u.rubro)}</div>
+              </td>
+              <td class="py-3 px-3 text-center">
+                ${
+                  u.en_cowork_ahora
+                    ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold bg-emerald-100 text-emerald-800 rounded-full px-2.5 py-0.5">En Cowork</span>`
+                    : `<span class="text-xs font-bold text-slate-400 tabular">${u.reservas_30d || 0} res (30d)</span>`
+                }
+              </td>
             </tr>`
           )
           .join('')}
@@ -464,158 +972,261 @@ function renderTablaUsuariosAdmin() {
     </table>`;
 }
 
+/* ---- Vista 5: Sistema (SMTP Real + Retención 30d + Inspector NoSQL) ---- */
+function renderSistemaView() {
+  const data = AdminState.dashboardData;
+  if (!data) return;
+
+  // SMTP Status & Form
+  const smtp = data.smtp || {};
+  const badge = $('smtpStatusBadge');
+  if (badge) {
+    if (smtp.configured) {
+      badge.className = 'text-xs font-extrabold rounded-full px-3 py-1 border bg-emerald-50 text-emerald-700 border-emerald-200';
+      badge.textContent = 'SMTP Real Activo';
+    } else {
+      badge.className = 'text-xs font-extrabold rounded-full px-3 py-1 border bg-amber-50 text-amber-800 border-amber-200';
+      badge.textContent = 'Buzón de Pruebas (Ethereal)';
+    }
+  }
+  if ($('smtpHost') && !$('smtpHost').value && smtp.host) $('smtpHost').value = smtp.host;
+  if ($('smtpPort') && smtp.port) $('smtpPort').value = smtp.port;
+  if ($('smtpSecure')) $('smtpSecure').checked = smtp.secure !== false;
+  if ($('smtpUser') && !$('smtpUser').value && smtp.user) $('smtpUser').value = smtp.user;
+
+  // Retención 30 días
+  const ret = data.estadisticas?.retencion || {};
+  const retBox = $('retencionResumenBox');
+  if (retBox) {
+    retBox.innerHTML = `
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5">
+        <div class="text-[11px] font-bold uppercase text-slate-400">Ventana</div>
+        <div class="text-2xl font-black text-navy-900 tabular">${ret.dias || 30} días</div>
+      </div>
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5">
+        <div class="text-[11px] font-bold uppercase text-slate-400">Fecha corte</div>
+        <div class="text-base font-black text-navy-900 tabular mt-1">${esc(ret.fecha_corte || '—')}</div>
+      </div>`;
+  }
+
+  // Correos emitidos
+  const mailsEl = $('admTablaCorreos');
+  const correos = data.correos || [];
+  if (mailsEl) {
+    if (!correos.length) {
+      mailsEl.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-400">Aún no se han emitido correos</div>`;
+    } else {
+      mailsEl.innerHTML = `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-400 uppercase">
+              <th class="py-2 px-3">Hora</th>
+              <th class="py-2 px-3">Destinatario</th>
+              <th class="py-2 px-3">Asunto</th>
+              <th class="py-2 px-3">Modo</th>
+              <th class="py-2 px-3 text-right">Vista</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${correos
+              .map(
+                (c) => `<tr>
+                  <td class="py-2.5 px-3 font-mono text-slate-500">${fmtHoraIso(c.enviado_en)}</td>
+                  <td class="py-2.5 px-3 font-bold text-navy-900">${esc(c.para)}</td>
+                  <td class="py-2.5 px-3 text-slate-600 truncate max-w-[260px]">${esc(c.asunto)}</td>
+                  <td class="py-2.5 px-3">
+                    <span class="font-bold rounded-full px-2.5 py-0.5 ${
+                      c.estado === 'error'
+                        ? 'bg-rose-100 text-rose-700'
+                        : c.modo === 'smtp_real'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-sky-100 text-sky-700'
+                    }">${esc(c.modo)}</span>
+                  </td>
+                  <td class="py-2.5 px-3 text-right">
+                    <button type="button" onclick="verCorreoAdmin('${c._id}')" class="text-provi-700 font-bold hover:underline mr-2">Ver</button>
+                    ${
+                      c.preview_url
+                        ? `<a href="${esc(c.preview_url)}" target="_blank" rel="noopener" class="text-navy-800 font-bold hover:underline">Ethereal ↗</a>`
+                        : ''
+                    }
+                  </td>
+                </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>`;
+    }
+  }
+
+  renderInspectorNoSQL();
+}
+
+async function guardarSmtpAdmin(ev) {
+  if (ev) ev.preventDefault();
+  try {
+    const res = await apiFetch('/api/admin/smtp/config', {
+      method: 'POST',
+      headers: { 'x-admin-pin': AdminState.pin },
+      body: JSON.stringify({
+        host: $('smtpHost')?.value.trim(),
+        port: Number($('smtpPort')?.value || 465),
+        secure: Boolean($('smtpSecure')?.checked),
+        user: $('smtpUser')?.value.trim(),
+        pass: $('smtpPass')?.value.trim()
+      })
+    });
+    toast('SMTP guardado', res.smtp.configured ? 'Envío real activado.' : 'Modo Ethereal activo.', 'ok');
+    if ($('smtpPass')) $('smtpPass').value = '';
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error SMTP', err.message, 'bad');
+  }
+}
+
+async function enviarPruebaSmtpAdmin() {
+  const correo = ($('smtpTestEmail')?.value || '').trim();
+  if (!correo) {
+    toast('Ingresa un correo', '', 'warn');
+    return;
+  }
+  try {
+    const res = await apiFetch('/api/admin/smtp/test', {
+      method: 'POST',
+      headers: { 'x-admin-pin': AdminState.pin },
+      body: JSON.stringify({ correo })
+    });
+    toast('Correo de prueba enviado', `Modo: ${res.resultado?.mode}`, 'ok', res.resultado?.previewUrl || null, 'Ver correo');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Falló el envío', err.message, 'bad');
+  }
+}
+
+async function verCorreoAdmin(mailId) {
+  try {
+    const res = await apiFetch(`/api/admin/correos/${encodeURIComponent(mailId)}/preview`, {
+      headers: { 'x-admin-pin': AdminState.pin }
+    });
+    const m = res.correo;
+    const body = $('modalAdminDetalleBody');
+    if (body) {
+      body.innerHTML = `
+        <div class="space-y-3">
+          <div class="text-xs text-slate-500">Para: <strong>${esc(m.para)}</strong> · ${esc(m.asunto)}</div>
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
+            <iframe class="w-full h-[460px] bg-white" sandbox srcdoc="${esc(m.html_preview || '<p>Sin vista previa</p>')}"></iframe>
+          </div>
+        </div>`;
+      $('modalAdminDetalle')?.classList.remove('hidden');
+    }
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+async function ejecutarPurga30dAdmin() {
+  try {
+    const res = await apiFetch('/api/admin/retencion/ejecutar', {
+      method: 'POST',
+      headers: { 'x-admin-pin': AdminState.pin }
+    });
+    toast(
+      'Limpieza 30d ejecutada',
+      `Corte ${res.resumen.fecha_corte} · Purgados: ${res.resumen.reservas_purgadas} res, ${res.resumen.visitas_cowork_purgadas} cowork.`,
+      'ok'
+    );
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+async function alternarModoDemoServidor() {
+  if (!AdminState.autenticado || !AdminState.dashboardData) return;
+  const nuevoModo = !AdminState.dashboardData.demoMode;
+  try {
+    const res = await apiFetch('/api/admin/demo-mode', {
+      method: 'POST',
+      headers: { 'x-admin-pin': AdminState.pin },
+      body: JSON.stringify({ demoMode: nuevoModo })
+    });
+    toast(res.demoMode ? 'Modo Demo Activo' : 'Horario Real Activo', '', 'info');
+    await cargarDashboardAdmin();
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+/* ---- Inspector NoSQL ---- */
+function selJson(colName) {
+  AdminState.jsonTab = colName;
+  renderInspectorNoSQL();
+}
+
+function jsonHTML(txt) {
+  return esc(txt).replace(
+    /(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false)\b|\b(null)\b|(-?\b\d+(?:\.\d+)?\b)/g,
+    (m, str, colon, bool, nul, num) =>
+      str
+        ? colon
+          ? `<span class="json-key">${str}</span>${colon}`
+          : `<span class="json-str">${str}</span>`
+        : bool
+          ? `<span class="json-bool">${bool}</span>`
+          : nul
+            ? `<span class="json-null">${nul}</span>`
+            : `<span class="json-num">${num}</span>`
+  );
+}
+
 function renderInspectorNoSQL() {
   const data = AdminState.dashboardData;
   if (!data || !data.colecciones) return;
-
   const cols = data.colecciones;
   const tabActual = cols[AdminState.jsonTab] ? AdminState.jsonTab : 'reservas_trazabilidad';
 
   if ($('engineBadge') && data.engine) {
-    $('engineBadge').textContent = `Engine: ${data.engine.mode} · hub_providencia`;
+    $('engineBadge').textContent = `${data.engine.mode} · hub_providencia`;
   }
-
   if ($('jsonTabs')) {
     $('jsonTabs').innerHTML = Object.keys(cols)
-      .map((k) => {
-        const on = tabActual === k;
-        return `<button type="button" onclick="selJson('${k}')"
+      .map(
+        (k) => `<button type="button" onclick="selJson('${k}')"
           class="shrink-0 font-mono text-xs px-3 py-1.5 rounded-lg transition ${
-            on ? 'bg-provi-500 text-navy-950 font-semibold' : 'text-navy-100/70 hover:bg-white/10'
-          }">
-          ${esc(k)} <span class="opacity-70">(${cols[k].length})</span>
-        </button>`;
-      })
+            tabActual === k ? 'bg-provi-500 text-navy-950 font-bold' : 'text-navy-100/70 hover:bg-white/10'
+          }">${esc(k)} (${cols[k].length})</button>`
+      )
       .join('');
   }
-
-  if ($('lastOp')) {
-    $('lastOp').innerHTML = `<span class="text-emerald-300">›</span> ${esc(data.lastOp || '')}`;
-  }
-
+  if ($('lastOp')) $('lastOp').textContent = `› ${data.lastOp || ''}`;
   if ($('jsonView')) {
-    const rawJson = `// hub_providencia.${tabActual}\n` + JSON.stringify(cols[tabActual], null, 2);
-    const html = jsonHTML(rawJson);
-    if ($('jsonView').innerHTML !== html) {
-      $('jsonView').innerHTML = html;
-    }
+    $('jsonView').innerHTML = jsonHTML(JSON.stringify(cols[tabActual], null, 2));
   }
 }
 
-function crearChartsAdmin(charts) {
-  window.Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-  window.Chart.defaults.color = '#64748B';
-
-  const grid = { color: '#EEF2F6', drawTicks: false };
-  const tip = {
-    backgroundColor: '#0A1F44',
-    padding: 10,
-    cornerRadius: 8,
-    titleFont: { weight: '600' },
-    boxPadding: 4
-  };
-
-  AdminState.chEspacios = new window.Chart($('chEspacios'), {
-    type: 'bar',
-    data: {
-      labels: (charts.categorias || []).map((c) => (c.length > 14 ? c.split(' y ').join(' y\n').split('\n') : c)),
-      datasets: [
-        {
-          label: 'Ocupación real (check-in confirmado)',
-          data: charts.real,
-          backgroundColor: C_REAL,
-          borderRadius: 4,
-          borderSkipped: 'bottom',
-          maxBarThickness: 26,
-          borderColor: '#fff',
-          borderWidth: { left: 1, right: 1 }
-        },
-        {
-          label: 'Reservas fantasma (no-show)',
-          data: charts.ghost,
-          backgroundColor: C_GHOST,
-          borderRadius: 4,
-          borderSkipped: 'bottom',
-          maxBarThickness: 26,
-          borderColor: '#fff',
-          borderWidth: { left: 1, right: 1 }
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: {
-          position: 'bottom',
-          labels: { usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, padding: 16, color: '#334155' }
-        },
-        tooltip: tip
-      },
-      scales: {
-        x: { grid: { display: false }, border: { color: '#CBD5E1' } },
-        y: {
-          beginAtZero: true,
-          grid,
-          border: { display: false },
-          ticks: { padding: 8 },
-          title: { display: true, text: 'Bloques (semana + sesión)' }
-        }
-      }
-    }
+/* ---- Timers en vivo (1s) ---- */
+setInterval(() => {
+  const now = serverNow();
+  document.querySelectorAll('[data-deadline]').forEach((el) => {
+    const dl = Number(el.getAttribute('data-deadline'));
+    if (dl) el.textContent = fmtTimer(Math.max(0, dl - now));
   });
-
-  AdminState.chHoras = new window.Chart($('chHoras'), {
-    type: 'line',
-    data: {
-      labels: charts.horasLabels,
-      datasets: [
-        {
-          label: 'Reservas',
-          data: charts.horasData,
-          borderColor: C_REAL,
-          borderWidth: 2,
-          tension: 0.35,
-          fill: true,
-          backgroundColor: 'rgba(8,145,178,.10)',
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          pointBackgroundColor: C_REAL,
-          pointBorderColor: '#fff',
-          pointBorderWidth: 2
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          ...tip,
-          callbacks: {
-            title: (i) => `${i[0].label} hrs`,
-            label: (i) => ` ${i.parsed.y} reservas`
-          }
-        }
-      },
-      scales: {
-        x: { grid: { display: false }, border: { color: '#CBD5E1' } },
-        y: {
-          beginAtZero: true,
-          grid,
-          border: { display: false },
-          ticks: { padding: 8 },
-          title: { display: true, text: 'Reservas iniciadas' }
-        }
-      }
-    }
+  document.querySelectorAll('[data-cowork-elapsed]').forEach((el) => {
+    const iso = el.getAttribute('data-cowork-elapsed');
+    if (iso) el.textContent = fmtDuracion(minutosDesde(iso, now));
   });
-}
+}, 1000);
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (window.lucide) window.lucide.createIcons();
+
+  if ($('cwAdminRut')) {
+    $('cwAdminRut').addEventListener('input', (e) => {
+      e.target.value = rutFormat(e.target.value);
+    });
+  }
+
   const savedPin = getSavedPin();
   if (savedPin) {
     if ($('pinInput')) $('pinInput').value = savedPin;
@@ -623,13 +1234,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   window.onDemoReset = () => {
-    if (AdminState.autenticado) {
-      cargarDashboardAdmin();
-    }
+    if (AdminState.autenticado) cargarDashboardAdmin();
   };
 
   initRealtimeSocket({
     onStateChange: () => {
+      if (AdminState.autenticado) cargarDashboardAdmin();
+    },
+    onCoworkChange: () => {
       if (AdminState.autenticado) cargarDashboardAdmin();
     },
     onReservaExpirada: () => {

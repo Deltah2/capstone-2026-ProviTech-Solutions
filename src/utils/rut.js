@@ -3,6 +3,8 @@
  * y listas estandarizadas cerradas para evitar "datos sucios".
  */
 
+const { validarPassword } = require('./password');
+
 const TIPOS_USUARIO = ['Vecino', 'Emprendedor', 'Estudiante'];
 
 const COMUNAS = [
@@ -76,13 +78,14 @@ function validarDatosUsuario(payload = {}) {
   const tipo_usuario = String(payload.tipo_usuario || payload.tipo || '').trim();
   const comuna = String(payload.comuna || '').trim();
   const rubro = String(payload.rubro || '').trim();
-  const pin = String(payload.pin || '123456').trim();
+  const claveRaw = payload.password !== undefined ? payload.password : payload.clave !== undefined ? payload.clave : payload.pin;
+  const checkClave = validarPassword(claveRaw);
 
   if (!rutValid(rut)) {
     errores.push('RUT inválido (dígito verificador no coincide).');
   }
-  if (!/^\d{6}$/.test(pin)) {
-    errores.push('El PIN debe tener exactamente 6 números.');
+  if (!checkClave.ok) {
+    errores.push(checkClave.error);
   }
   if (nombre.split(/\s+/).filter(Boolean).length < 2) {
     errores.push('Debes ingresar nombre y apellido.');
@@ -110,7 +113,7 @@ function validarDatosUsuario(payload = {}) {
       tipo_usuario,
       comuna,
       rubro,
-      pin
+      password: checkClave.value || ''
     }
   };
 }
