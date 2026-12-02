@@ -3,6 +3,7 @@ services:
     name: hub-providencia-provitech
     env: node
     plan: free
+    rootDir: app
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
