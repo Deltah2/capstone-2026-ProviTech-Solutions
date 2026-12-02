@@ -326,10 +326,14 @@ async function connectDB() {
   if (dbInstance) return dbInstance;
 
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hub_providencia';
+  const uriMasked = uri.replace(/\/\/([^:]+):([^@]+)@/, '//$1:***@');
+  const isAtlas = uri.startsWith('mongodb+srv://') || !uri.includes('127.0.0.1');
+
   try {
     mongoClient = new MongoClient(uri, {
-      serverSelectionTimeoutMS: 2200,
-      connectTimeoutMS: 2200
+      serverSelectionTimeoutMS: isAtlas ? 10000 : 2200,
+      connectTimeoutMS: isAtlas ? 10000 : 2200,
+      ...(isAtlas ? { family: 4 } : {})
     });
     await mongoClient.connect();
     const dbName =
@@ -351,7 +355,7 @@ async function connectDB() {
 
     console.log(`✅ [MongoDB] Conectado exitosamente a ${dbName} (${engineMode})`);
   } catch (err) {
-    console.log(`ℹ️  [MongoDB] Servidor MongoDB no detectado en ${uri} (${err.message}).`);
+    console.log(`ℹ️  [MongoDB] Servidor MongoDB no detectado en ${uriMasked} (${err.message}).`);
     console.log(`✅ [NoSQL] Activando motor documental NoSQL local persistente (.data/hub_providencia_nosql.json).`);
     dbInstance = new EmbeddedNoSQLDatabase(DATA_FILE);
     engineMode = 'embedded-nosql';
