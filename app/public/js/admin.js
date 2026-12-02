@@ -1108,7 +1108,73 @@ async function abrirQrPortalAdmin() {
 }
 
 async function abrirQrCamaraAdmin() {
-  await mostrarQrRutaAdmin('camara', 'Conectar Cámara IA en iPhone', 'Escanea con tu iPhone / Celular');
+  try {
+    const res = await apiFetch('/api/qr-portal?ruta=camara');
+    const wsUrl = res.ws_url || `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}/ws/camara`;
+    const body = $('modalAdminDetalleBody');
+    if (body) {
+      body.innerHTML = `
+        <div class="space-y-4 py-1">
+          <div class="text-center">
+            <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-provi-50 text-provi-700 border border-provi-100 rounded-full px-3 py-1">
+              Arquitectura Separada · Solo Sensor Externo
+            </div>
+            <h3 class="text-2xl font-black text-navy-900 mt-2">Vincular Sensor de Cámara IA</h3>
+            <p class="text-xs text-slate-500 mt-1">El escritorio solo monitorea el streaming. Activa el emisor desde tu iPhone.</p>
+          </div>
+
+          <!-- Opción 1: App iOS Nativa en Xcode (Recomendada HD + Apple Vision) -->
+          <div class="rounded-2xl bg-navy-900 text-white p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-black uppercase tracking-wider text-provi-300">1. App iOS Nativa (Xcode · Recomendada)</span>
+              <span class="text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full px-2 py-0.5">HD 720p · Apple Vision</span>
+            </div>
+            <p class="text-xs text-white/75">
+              Abre <code>ios-camara-ia/ProviTechCam.xcodeproj</code> en Xcode, compila en tu iPhone y verifica esta URL WebSocket en la app:
+            </p>
+            <div class="flex items-center gap-2 bg-navy-950 border border-white/15 rounded-xl px-3 py-2">
+              <code class="text-[11px] font-mono text-provi-300 break-all flex-1">${esc(wsUrl)}</code>
+              <button type="button" onclick="copiarTextoAdmin('${esc(wsUrl)}')"
+                class="shrink-0 rounded-lg bg-provi-500 hover:bg-provi-400 text-white text-xs font-extrabold px-3 py-1.5">
+                Copiar
+              </button>
+            </div>
+          </div>
+
+          <!-- Opción 2: Respaldo Móvil Web (QR solo para celulares) -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center space-y-3">
+            <div class="text-xs font-black uppercase tracking-wider text-slate-600">2. Respaldo Rápido (Solo Celular por QR)</div>
+            <div class="mx-auto w-44 h-44 p-2.5 rounded-2xl border border-slate-200 bg-white grid place-items-center">
+              ${res.qr_svg || ''}
+            </div>
+            <div class="text-[11px] font-mono font-bold text-slate-500 break-all">${esc(res.url || window.location.origin + '/camara')}</div>
+          </div>
+        </div>`;
+      $('modalAdminDetalle')?.classList.remove('hidden');
+      if (window.lucide) window.lucide.createIcons();
+    }
+  } catch (err) {
+    toast('Error', err.message, 'bad');
+  }
+}
+
+async function copiarTextoAdmin(texto) {
+  try {
+    await navigator.clipboard.writeText(texto);
+    toast('URL copiada', 'Pégala en la App iOS ProviTechCam si deseas cambiar de servidor.', 'ok');
+  } catch {
+    toast('Copia manualmente la URL', texto, 'info');
+  }
+}
+
+function toggleFullscreenStreamAdmin() {
+  const wrap = $('admCamStreamWrap');
+  if (!wrap) return;
+  if (!document.fullscreenElement) {
+    wrap.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
 }
 
 async function mostrarQrRutaAdmin(ruta, titulo, badge) {
@@ -1140,20 +1206,75 @@ async function mostrarQrRutaAdmin(ruta, titulo, badge) {
   }
 }
 
-/* ---- Streaming Cámara IA + Comparativa QR vs Cámara en Vivo ---- */
+/* ---- Streaming Cámara IA HD + Comparativa QR vs Cámara en Vivo ---- */
+let admFrameDecoding = false;
+let admLastPanelRenderTs = 0;
+
+async function renderFrameBinarioEnCanvas(frameBin) {
+  if (admFrameDecoding) return; // Descarta frame si aún decodifica el anterior (latencia cero)
+  const canvas = $('admCamStreamCanvas');
+  const img = $('admCamStreamImg');
+  const empty = $('admCamEmptyBox');
+  if (!canvas) return;
+
+  admFrameDecoding = true;
+  try {
+    const blob = new Blob([frameBin], { type: 'image/jpeg' });
+    if (typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(blob);
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) {
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      canvas.classList.remove('hidden');
+      img?.classList.add('hidden');
+      empty?.classList.add('hidden');
+    } else if (img) {
+      const url = URL.createObjectURL(blob);
+      const prev = img.dataset.blobUrl;
+      img.dataset.blobUrl = url;
+      img.onload = () => {
+        if (prev) URL.revokeObjectURL(prev);
+      };
+      img.src = url;
+      img.classList.remove('hidden');
+      canvas.classList.add('hidden');
+      empty?.classList.add('hidden');
+    }
+  } catch {
+    // Ignorar frame corrupto
+  } finally {
+    admFrameDecoding = false;
+  }
+}
+
 function handleCamaraStreamEvent(payload) {
   if (!payload || !payload.espacio_id) return;
   AdminState.camarasLive[payload.espacio_id] = payload;
   AdminState.camaraActivaEspacio = payload.espacio_id;
 
+  const canvas = $('admCamStreamCanvas');
   const img = $('admCamStreamImg');
   const empty = $('admCamEmptyBox');
-  if (img && payload.frame) {
+
+  if (payload.frameBin) {
+    renderFrameBinarioEnCanvas(payload.frameBin);
+  } else if (img && payload.frame) {
     img.src = payload.frame;
     img.classList.remove('hidden');
+    canvas?.classList.add('hidden');
     empty?.classList.add('hidden');
   }
-  renderCamaraAdminPanel();
+
+  // Actualizar HUD superpuesto y panel (limitado a ~5 Hz para no sobrecargar DOM a 15 FPS)
+  const now = Date.now();
+  if (now - admLastPanelRenderTs >= 200) {
+    admLastPanelRenderTs = now;
+    renderCamaraAdminPanel();
+  }
 }
 
 function handleCamaraStopEvent(payload) {
@@ -1163,7 +1284,10 @@ function handleCamaraStopEvent(payload) {
   const restantes = Object.keys(AdminState.camarasLive);
   AdminState.camaraActivaEspacio = restantes[0] || null;
   if (!AdminState.camaraActivaEspacio) {
+    $('admCamStreamCanvas')?.classList.add('hidden');
     $('admCamStreamImg')?.classList.add('hidden');
+    $('admCamHudOverlay')?.classList.add('hidden');
+    $('btnFullscreenStream')?.classList.add('hidden');
     $('admCamEmptyBox')?.classList.remove('hidden');
   }
   renderCamaraAdminPanel();
@@ -1184,15 +1308,18 @@ function renderCamaraAdminPanel() {
     if (pill) pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-white/10 text-white/70 rounded-full px-2.5 py-0.5';
     if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
     if (txt) txt.textContent = 'En espera';
+    $('admCamStreamCanvas')?.classList.add('hidden');
     $('admCamStreamImg')?.classList.add('hidden');
+    $('admCamHudOverlay')?.classList.add('hidden');
+    $('btnFullscreenStream')?.classList.add('hidden');
     $('admCamEmptyBox')?.classList.remove('hidden');
     panel.innerHTML = `
-      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 text-xs text-white/65 font-semibold space-y-2">
-        <div>Cuando conectes tu iPhone en <strong>/camara</strong>, aquí verás:</div>
-        <ul class="space-y-1 text-white/80">
-          <li>• Streaming en vivo con recuadros de seguimiento por persona</li>
-          <li>• Diferenciación automática de personas vs. objetos</li>
-          <li>• Comparación real vs. registros de QR/Tótem (alerta de eventos)</li>
+      <div class="rounded-2xl bg-white/5 border border-white/10 p-4 text-xs text-white/65 font-semibold space-y-2.5">
+        <div class="text-white font-extrabold">Monitor Exclusivo de Escritorio</div>
+        <ul class="space-y-1.5 text-white/75">
+          <li>• <strong>App iOS Nativa (Xcode · Apple Vision):</strong> streaming HD 720p fluido directo desde el iPhone.</li>
+          <li>• <strong>Precisión Anatómica:</strong> distingue <strong>Persona</strong> (esqueleto/cuerpo) vs. <strong>Mano</strong> vs. <strong>Objeto</strong>.</li>
+          <li>• <strong>Contraste QR / Tótem:</strong> detecta eventos o personas presentes sin check-in.</li>
         </ul>
       </div>`;
     return;
@@ -1201,6 +1328,21 @@ function renderCamaraAdminPanel() {
   if (pill) pill.className = 'inline-flex items-center gap-1.5 text-[11px] font-extrabold bg-rose-500/20 text-rose-200 border border-rose-400/40 rounded-full px-2.5 py-0.5';
   if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
   if (txt) txt.textContent = `EN VIVO · ${cam.espacio_nombre || cam.espacio_id}`;
+
+  const fuenteLabel =
+    cam.fuente === 'ios_nativa'
+      ? 'App iOS Nativa · Apple Vision'
+      : 'Sensor Móvil Web';
+
+  $('admCamHudOverlay')?.classList.remove('hidden');
+  $('btnFullscreenStream')?.classList.remove('hidden');
+  if ($('admCamSourceTag')) {
+    $('admCamSourceTag').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span> ${esc(fuenteLabel)}`;
+  }
+  if ($('admCamResTag')) {
+    const resStr = cam.resolucion ? `${cam.resolucion} · ` : '';
+    $('admCamResTag').textContent = `${resStr}${cam.fps || 0} fps`;
+  }
 
   // Obtener conteo actual por QR/Tótem en ese mismo espacio
   let qrCount = 0;
@@ -1219,19 +1361,31 @@ function renderCamaraAdminPanel() {
       ? 'Ley 21.719 · Difuminado'
       : cam.modo_privacidad === 'solo_siluetas'
         ? 'Ley 21.719 · Solo Mapa'
-        : 'Demo Video + Recuadros';
+        : 'Video HD + Tracking';
 
   panel.innerHTML = `
     <div class="grid grid-cols-2 gap-3">
       <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 text-center">
-        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">Cámara IA Ahora</div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-200">Personas Reales (IA)</div>
         <div class="text-4xl font-black tabular text-emerald-300 mt-1">${cam.personas || 0}</div>
-        <div class="text-[11px] font-bold text-white/70 mt-0.5">personas en ${esc(cam.espacio_nombre || cam.espacio_id)}</div>
+        <div class="text-[11px] font-bold text-white/70 mt-0.5">${esc(cam.espacio_nombre || cam.espacio_id)}</div>
       </div>
       <div class="rounded-2xl bg-provi-500/15 border border-provi-400/40 p-4 text-center">
         <div class="text-[10px] font-extrabold uppercase tracking-wider text-provi-200">Check-in QR / Tótem</div>
         <div class="text-4xl font-black tabular text-white mt-1">${qrCount}</div>
         <div class="text-[11px] font-bold text-white/70 mt-0.5">registrados</div>
+      </div>
+    </div>
+
+    <!-- Desglose Precisión: Manos vs Objetos Ignorados -->
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="rounded-xl bg-sky-500/10 border border-sky-400/30 px-3.5 py-2.5 flex items-center justify-between">
+        <span class="text-[11px] font-bold text-sky-200">Manos ignoradas</span>
+        <strong class="text-lg font-black tabular text-sky-300">${cam.manos_ignoradas || 0}</strong>
+      </div>
+      <div class="rounded-xl bg-amber-500/10 border border-amber-400/30 px-3.5 py-2.5 flex items-center justify-between">
+        <span class="text-[11px] font-bold text-amber-200">Objetos ignorados</span>
+        <strong class="text-lg font-black tabular text-amber-300">${cam.objetos_ignorados || 0}</strong>
       </div>
     </div>
 
@@ -1248,19 +1402,23 @@ function renderCamaraAdminPanel() {
     }
 
     <div class="rounded-2xl bg-white/5 border border-white/10 p-3.5 text-xs space-y-1.5">
-      <div class="flex justify-between">
-        <span class="text-white/60 font-semibold">Objetos ignorados:</span>
-        <strong class="text-amber-300 tabular">${cam.objetos_ignorados || 0}${
-    Array.isArray(cam.clases_ignoradas) && cam.clases_ignoradas.length
-      ? ` (${esc(cam.clases_ignoradas.join(', '))})`
-      : ''
-  }</strong>
+      <div class="flex justify-between gap-2">
+        <span class="text-white/60 font-semibold">Fuente / Calidad:</span>
+        <strong class="text-white text-right">${esc(fuenteLabel)}${cam.resolucion ? ` · ${esc(cam.resolucion)}` : ''}</strong>
       </div>
-      <div class="flex justify-between">
+      ${
+        Array.isArray(cam.clases_ignoradas) && cam.clases_ignoradas.length
+          ? `<div class="flex justify-between gap-2">
+              <span class="text-white/60 font-semibold">Descartados:</span>
+              <strong class="text-amber-300 text-right">${esc(cam.clases_ignoradas.join(', '))}</strong>
+            </div>`
+          : ''
+      }
+      <div class="flex justify-between gap-2">
         <span class="text-white/60 font-semibold">Modo Privacidad:</span>
         <strong class="text-provi-300">${esc(modoLabel)}</strong>
       </div>
-      <div class="flex justify-between">
+      <div class="flex justify-between gap-2">
         <span class="text-white/60 font-semibold">Almacenamiento:</span>
         <strong class="text-emerald-300">0% guardado (Solo RAM)</strong>
       </div>

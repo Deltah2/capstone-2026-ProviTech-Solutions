@@ -259,10 +259,13 @@ function createApiRouter(io, getCamarasEnVivo = () => []) {
       const host = String(req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000').split(',')[0].trim();
       const target = req.query.ruta === 'camara' ? '/camara' : '/';
       const portalUrl = `${proto}://${host}${target}`;
+      const wsProto = proto === 'https' ? 'wss' : 'ws';
+      const wsUrl = `${wsProto}://${host}/ws/camara`;
       const qr = await buildQrAssets(portalUrl);
       res.json({
         ok: true,
         url: portalUrl,
+        ws_url: wsUrl,
         qr_svg: qr.svg,
         qr_data_url: qr.dataUrl
       });
