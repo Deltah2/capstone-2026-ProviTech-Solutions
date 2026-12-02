@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Admin | Hub Providencia</title>
+  <title>Administración | Hub Providencia</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0A1F44">
+  <meta name="theme-color" content="#339AB9">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -17,45 +17,58 @@
   <script src="/js/shared.js"></script>
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F4F7FB]">
+<body class="font-sans text-slate-800 antialiased min-h-screen flex flex-col bg-[#F5F7F9]">
 
   <div id="offlineBanner" class="hidden bg-rose-600 text-white text-xs font-bold py-2 px-4 text-center flex items-center justify-center gap-2">
     <i data-lucide="wifi-off" class="w-4 h-4"></i>
     <span>Reconectando…</span>
   </div>
 
-  <!-- ============ CABECERA MINIMALISTA ADMIN ============ -->
-  <header class="sticky top-0 z-40 bg-navy-950 text-white border-b border-white/10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-provi-400 to-provi-600 grid place-items-center shadow">
-          <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
+  <!-- Franja superior institucional -->
+  <div class="bg-navy-900 text-white/85 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-9 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="uppercase tracking-wider">Administración Municipal · Tiempo Real</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="/" class="hover:text-provi-300 flex items-center gap-1 transition">
+          <i data-lucide="globe" class="w-3.5 h-3.5 text-provi-300"></i> Portal
+        </a>
+        <a href="/totem" class="hover:text-provi-300 flex items-center gap-1 transition">
+          <i data-lucide="tablet" class="w-3.5 h-3.5 text-provi-300"></i> Tótem
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CABECERA OFICIAL AZUL-TURQUESA PROVIDENCIA ============ -->
+  <header class="sticky top-0 z-40 bg-provi-500 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-3">
+      <div class="flex items-center gap-4 min-w-0">
+        <img src="/img/logo-providencia-blanco.png" alt="Providencia Vida Buena" class="h-10 sm:h-11 w-auto object-contain shrink-0">
+        <div class="hidden sm:block h-7 w-px bg-white/30"></div>
+        <div class="hidden sm:flex flex-col leading-none">
+          <span class="font-black text-base tracking-wide uppercase">Hub Providencia <span class="font-semibold text-white/85">· Admin</span></span>
+          <svg class="mt-1" width="40" height="6" viewBox="0 0 40 6" fill="none" aria-hidden="true">
+            <path d="M1 4L4.5 1.5L8 4L11.5 1.5L15 4L18.5 1.5L22 4L25.5 1.5L29 4" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="35" cy="3" r="2" fill="#FFFFFF"/>
+          </svg>
         </div>
-        <div class="font-extrabold text-base sm:text-lg tracking-tight truncate">
-          Hub Providencia <span class="text-provi-300 font-semibold">· Admin</span>
-        </div>
-        <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 rounded-full px-2.5 py-0.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> En vivo
-        </span>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <a href="/" class="rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 px-3 py-2 text-xs font-bold text-navy-100 flex items-center gap-1.5 transition">
-          <i data-lucide="globe" class="w-4 h-4 text-provi-300"></i>
-          <span class="hidden sm:inline">Portal</span>
-        </a>
-        <a href="/totem" class="rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 px-3 py-2 text-xs font-bold text-navy-100 flex items-center gap-1.5 transition">
-          <i data-lucide="tablet" class="w-4 h-4 text-provi-300"></i>
-          <span class="hidden sm:inline">Tótem</span>
-        </a>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="hidden md:flex items-center bg-white rounded-xl px-2.5 py-1 shadow-sm">
+          <img src="/img/logo-umayor.png" alt="Universidad Mayor" class="h-6 w-auto object-contain">
+        </div>
         <button type="button" onclick="resetDemoGlobal()" id="btnAdminReset"
-          class="hidden rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-2 text-xs font-bold text-white items-center gap-1.5 transition" title="Restaurar datos demo">
+          class="hidden rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-2 text-xs font-bold text-white items-center gap-1.5 transition" title="Restaurar datos demo">
           <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-          <span class="hidden md:inline">Reiniciar</span>
+          <span class="hidden lg:inline">Reiniciar</span>
         </button>
         <button type="button" onclick="cerrarSesionAdmin()" id="btnAdminLock"
-          class="hidden rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-200 px-3 py-2 text-xs font-bold items-center gap-1.5 transition">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
+          class="hidden rounded-xl bg-navy-900 hover:bg-navy-800 text-white px-3.5 py-2 text-xs font-bold items-center gap-1.5 transition shadow-sm">
+          <i data-lucide="log-out" class="w-4 h-4 text-provi-300"></i>
           <span>Salir</span>
         </button>
       </div>
@@ -137,7 +150,7 @@
     </div>
 
     <!-- 4 KPIs Visuales Grandes (Siempre visibles) -->
-    <div id="kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    <div id="kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
     <!-- =====================================================================
          VISTA 1: EN VIVO (CONTROL DE SALAS + COWORK EN TIEMPO REAL)
@@ -465,9 +478,14 @@
     </div>
   </div>
 
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-4 text-xs text-slate-400 flex items-center justify-between w-full mt-auto">
-    <span>Hub Providencia · Municipalidad de Providencia</span>
-    <span>Tiempo real</span>
+  <footer class="bg-white border-t border-slate-200/90 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 text-xs font-bold text-slate-500">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-provi-500"></span>
+        <span>Municipalidad de Providencia · Hub Providencia</span>
+      </div>
+      <img src="/img/logo-umayor.png" alt="Universidad Mayor · Escuela de Ingeniería" class="h-7 w-auto object-contain">
+    </div>
   </footer>
 
   <script src="/js/admin.js"></script>

@@ -65,6 +65,10 @@ function actualizarVistaLineal() {
     headerUserBox.classList.toggle('hidden', !autenticado);
     headerUserBox.classList.toggle('flex', autenticado);
   }
+  const umayorPill = $('headerUmayorPill');
+  if (umayorPill) {
+    umayorPill.classList.toggle('md:flex', !autenticado);
+  }
 
   if (autenticado) {
     if ($('headerUserName')) $('headerUserName').textContent = currentUser.nombre.split(' ')[0];
@@ -134,8 +138,8 @@ function cambiarSeccionPortal(sec) {
     if (btnEl) {
       btnEl.className =
         s === sec
-          ? 'px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition bg-provi-500 text-navy-950 flex items-center gap-2'
-          : 'px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition text-navy-100 hover:text-white flex items-center gap-2';
+          ? 'px-4 py-2 rounded-lg text-sm font-bold transition bg-navy-900 text-white flex items-center gap-2 shadow-sm'
+          : 'px-4 py-2 rounded-lg text-sm font-bold transition text-white/90 hover:bg-white/15 flex items-center gap-2';
     }
   });
 

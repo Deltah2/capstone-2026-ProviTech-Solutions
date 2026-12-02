@@ -586,7 +586,7 @@ function renderChartsAdmin(est) {
           {
             label: 'Personas hoy',
             data: diario.map((d) => d.personasHoy),
-            backgroundColor: ['#0891B2', '#0A1F44', '#14B8A6', '#6366F1', '#8B5CF6', '#00B0C7'],
+            backgroundColor: ['#339AB9', '#1E252B', '#26829F', '#47AECB', '#1D667E', '#72C1D9'],
             borderRadius: 8,
             maxBarThickness: 36
           }
@@ -616,13 +616,13 @@ function renderChartsAdmin(est) {
           {
             label: 'Cowork',
             data: mens.map((m) => m.cowork),
-            backgroundColor: '#00B0C7',
+            backgroundColor: '#339AB9',
             borderRadius: 6
           },
           {
             label: 'Salas y Labs',
             data: mens.map((m) => m.salas),
-            backgroundColor: '#0A1F44',
+            backgroundColor: '#1E252B',
             borderRadius: 6
           }
         ]
@@ -653,13 +653,13 @@ function renderChartsAdmin(est) {
           {
             label: 'Personas',
             data: est.horasData || [],
-            borderColor: '#0891B2',
+            borderColor: '#339AB9',
             borderWidth: 2.5,
             tension: 0.35,
             fill: true,
-            backgroundColor: 'rgba(8,145,178,.12)',
+            backgroundColor: 'rgba(51,154,185,.14)',
             pointRadius: 4,
-            pointBackgroundColor: '#0891B2'
+            pointBackgroundColor: '#339AB9'
           }
         ]
       },
@@ -686,7 +686,7 @@ function renderChartsAdmin(est) {
         datasets: [
           {
             data: Object.values(perf),
-            backgroundColor: ['#0A1F44', '#00B0C7', '#10B981'],
+            backgroundColor: ['#1E252B', '#339AB9', '#72C1D9'],
             borderWidth: 2,
             borderColor: '#FFFFFF'
           }

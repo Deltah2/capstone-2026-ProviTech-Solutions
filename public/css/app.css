@@ -1,15 +1,19 @@
 /* =====================================================================
-   ProviTech Solutions | Hub Providencia — Hoja de Estilos Global
-   Paleta Institucional: Navy #0A1F44 · Turquesa #0891B2 / #006F78 · Fondo #F8FAFC
+   ProviTech Solutions | Hub Providencia — Hoja de Estilos Oficial
+   Paleta Institucional Municipalidad de Providencia:
+   - Azul-Turquesa Providencia: #339AB9 / #26829F
+   - Grafito Institucional:     #1E252B / #151B20
+   - Fondo Limpio Editorial:    #F5F7F9
 ===================================================================== */
 
 :root {
-  --navy-950: #06142E;
-  --navy-900: #0A1F44;
-  --navy-800: #102A5C;
-  --provi-600: #0891B2;
-  --provi-700: #006F78;
-  --bg-main: #F8FAFC;
+  --navy-950: #151B20;
+  --navy-900: #1E252B;
+  --navy-800: #252E36;
+  --provi-500: #339AB9;
+  --provi-600: #26829F;
+  --provi-700: #1D667E;
+  --bg-main: #F5F7F9;
 }
 
 body {

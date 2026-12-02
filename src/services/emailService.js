@@ -142,21 +142,21 @@ function wrapEmailLayout({ titulo, subtitulo, contenidoHtml }) {
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border-radius:20px;overflow:hidden;border:1px solid #E2E8F0;box-shadow:0 8px 30px rgba(10,31,68,0.08);">
           <tr>
-            <td style="background:linear-gradient(135deg,#06142E 0%,#0A1F44 65%,#0891B2 100%);padding:26px 28px;color:#FFFFFF;">
-              <div style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#5FD6E3;font-weight:700;">Municipalidad de Providencia</div>
-              <div style="font-size:22px;font-weight:800;margin-top:4px;">Hub Providencia</div>
-              <div style="font-size:14px;color:#CBD5E1;margin-top:6px;">${subtitulo || ''}</div>
+            <td style="background:#339AB9;padding:24px 28px;color:#FFFFFF;">
+              <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#E6F4F8;font-weight:700;">Municipalidad de Providencia · Vida Buena</div>
+              <div style="font-size:23px;font-weight:900;margin-top:4px;letter-spacing:0.02em;">HUB PROVIDENCIA</div>
+              <div style="font-size:14px;color:#F0F9FC;margin-top:6px;">${subtitulo || ''}</div>
             </td>
           </tr>
           <tr>
             <td style="padding:28px;">
-              <h1 style="margin:0 0 14px 0;font-size:20px;font-weight:800;color:#0A1F44;">${titulo}</h1>
+              <h1 style="margin:0 0 14px 0;font-size:20px;font-weight:800;color:#1E252B;">${titulo}</h1>
               ${contenidoHtml}
             </td>
           </tr>
           <tr>
-            <td style="background:#F8FAFC;border-top:1px solid #E2E8F0;padding:18px 28px;font-size:12px;color:#64748B;">
-              Este es un correo automático del sistema <strong>Hub Providencia</strong>. Si no realizaste esta solicitud, puedes ignorar este mensaje.
+            <td style="background:#1E252B;padding:16px 28px;font-size:12px;color:#CBD5E1;">
+              Hub Providencia · Municipalidad de Providencia · Proyecto en colaboración con <strong style="color:#FFFFFF;">Universidad Mayor</strong>.
             </td>
           </tr>
         </table>

@@ -11,31 +11,33 @@ if (window.tailwind) {
     theme: {
       extend: {
         fontFamily: {
-          sans: ['Inter', 'Roboto', 'system-ui', 'sans-serif'],
+          sans: ['Montserrat', 'Inter', 'system-ui', 'sans-serif'],
           mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
         },
         colors: {
           navy: {
-            50: '#EEF3FB',
-            100: '#D9E3F5',
-            600: '#1F4287',
-            700: '#17346E',
-            800: '#102A5C',
-            900: '#0A1F44',
-            950: '#06142E'
+            50: '#F1F4F6',
+            100: '#DDE4E9',
+            600: '#3D4954',
+            700: '#2F3942',
+            800: '#252E36',
+            900: '#1E252B',
+            950: '#151B20'
           },
           provi: {
-            50: '#E6FAFC',
-            100: '#C3F1F6',
-            300: '#5FD6E3',
-            400: '#22C3D6',
-            500: '#00B0C7',
-            600: '#0891B2',
-            700: '#006F78'
+            50: '#EDF7FA',
+            100: '#D4ECF4',
+            200: '#A9D9E8',
+            300: '#72C1D9',
+            400: '#47AECB',
+            500: '#339AB9',
+            600: '#26829F',
+            700: '#1D667E',
+            800: '#174F62'
           }
         },
         boxShadow: {
-          card: '0 1px 2px rgba(10,31,68,.04), 0 6px 20px -6px rgba(10,31,68,.10)'
+          card: '0 1px 3px rgba(30,37,43,.05), 0 8px 24px -8px rgba(30,37,43,.10)'
         }
       }
     }
