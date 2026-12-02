@@ -1,0 +1,20 @@
+{
+  "name": "ProviTech Solutions · Tótem Hub Providencia",
+  "short_name": "Tótem Hub",
+  "description": "Tótem de Recepción y Check-in Anti-Fantasmas — Hub Providencia (Municipalidad de Providencia)",
+  "start_url": "/totem",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1E252B",
+  "theme_color": "#339AB9",
+  "lang": "es-CL",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

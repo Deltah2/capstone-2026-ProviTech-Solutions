@@ -1,0 +1,133 @@
+/* =====================================================================
+   ProviTech Solutions | Hub Providencia — Hoja de Estilos Oficial
+   Paleta Institucional Municipalidad de Providencia:
+   - Azul-Turquesa Providencia: #339AB9 / #26829F
+   - Grafito Institucional:     #1E252B / #151B20
+   - Fondo Limpio Editorial:    #F5F7F9
+===================================================================== */
+
+:root {
+  --navy-950: #151B20;
+  --navy-900: #1E252B;
+  --navy-800: #252E36;
+  --provi-500: #339AB9;
+  --provi-600: #26829F;
+  --provi-700: #1D667E;
+  --bg-main: #F5F7F9;
+}
+
+body {
+  background: var(--bg-main);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast {
+  animation: toastIn 0.22s ease-out;
+}
+
+@keyframes scan {
+  0% {
+    top: 6%;
+  }
+  50% {
+    top: 90%;
+  }
+  100% {
+    top: 6%;
+  }
+}
+
+.scanline {
+  animation: scan 1.2s ease-in-out infinite;
+}
+
+@keyframes flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(34, 195, 214, 0.75);
+  }
+  100% {
+    box-shadow: 0 0 0 16px rgba(34, 195, 214, 0);
+  }
+}
+
+.flash {
+  animation: flash 0.85s ease-out;
+}
+
+/* Resaltado de sintaxis para el Inspector de Base de Datos NoSQL */
+.json-key {
+  color: #7DD3FC;
+}
+.json-str {
+  color: #A7F3D0;
+}
+.json-num {
+  color: #FDBA74;
+}
+.json-bool {
+  color: #F9A8D4;
+}
+.json-null {
+  color: #94A3B8;
+  font-style: italic;
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chev {
+  transform: rotate(180deg);
+}
+
+/* Ajustes táctiles para iPad / Tótem */
+.touch-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-btn:active {
+  transform: scale(0.97);
+}
+
+/* Estilo para el contenedor de video html5-qrcode */
+#qrReader video {
+  border-radius: 1rem;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .scanline,
+  .flash,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
+}
