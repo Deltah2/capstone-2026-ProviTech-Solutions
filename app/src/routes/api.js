@@ -1278,10 +1278,19 @@ function createApiRouter(io, getCamarasEnVivo = () => []) {
       if (reserva_id) {
         objetivo = await db.collection('reservas_trazabilidad').findOne({
           _id: String(reserva_id),
-          estado: 'pendiente_checkin'
+          estado: { $in: ['pendiente_checkin', 'agendada'] }
         });
         if (!objetivo) {
-          return res.status(404).json({ ok: false, error: 'La reserva ya no está pendiente de check-in.' });
+          return res.status(404).json({ ok: false, error: 'La reserva ya no está disponible para check-in.' });
+        }
+        // Regla presentación Tótem: Impresión 3D habilitado siempre para demostrar flujo hacia Municipalidad;
+        // Corte Láser, Salas de Reuniones y Cowork/Gamer bloqueados hasta la ventana de 15 minutos.
+        if (metodo !== 'admin_manual' && objetivo.espacio_id !== 'imp3d') {
+          return res.status(409).json({
+            ok: false,
+            codigo: 'CHECKIN_VENTANA_15M',
+            error: `El Check-in para ${objetivo.espacio_nombre} se activa únicamente 15 minutos antes del inicio del bloque.`
+          });
         }
       } else {
         const userDoc = qr_token
@@ -1295,15 +1304,15 @@ function createApiRouter(io, getCamarasEnVivo = () => []) {
         metodo = qr_token ? 'totem_qr' : 'totem_rut';
         const pendientes = await db
           .collection('reservas_trazabilidad')
-          .find({ usuario_rut: userDoc.rut, fecha: hoy, estado: 'pendiente_checkin' })
-          .sort({ deadline_ts: 1 })
+          .find({ usuario_rut: userDoc.rut, espacio_id: 'imp3d', estado: { $in: ['pendiente_checkin', 'agendada'] } })
+          .sort({ fecha: 1, deadline_ts: 1 })
           .toArray();
         objetivo = pendientes[0] || null;
         if (!objetivo) {
           return res.status(404).json({
             ok: false,
             codigo: 'SIN_RESERVAS',
-            error: 'No tienes reservas pendientes de check-in en este momento.'
+            error: 'No tienes reservas habilitadas para check-in en este momento (recuerda que se activa 15 min antes del bloque).'
           });
         }
       }
@@ -1747,7 +1756,8 @@ function createApiRouter(io, getCamarasEnVivo = () => []) {
         const regla = reglasMap[espId] || {};
         const habilitado = regla.habilitado !== false;
         const resEspHoy = reservasHoy.filter((r) => r.espacio_id === espId);
-        const enUsoList = resEspHoy.filter((r) => r.estado === 'en_uso');
+        // Cualquier reserva confirmada con estado en_uso se refleja en vivo en la Municipalidad (incluye demo Impresión 3D)
+        const enUsoList = reservas.filter((r) => r.espacio_id === espId && r.estado === 'en_uso');
         const pendientesList = resEspHoy.filter((r) => r.estado === 'pendiente_checkin');
         const completadasList = resEspHoy.filter((r) => r.estado === 'completada');
         const noshowList = resEspHoy.filter((r) => r.estado === 'liberada_no_show');

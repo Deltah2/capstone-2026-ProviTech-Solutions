@@ -484,15 +484,17 @@ function renderVistaPersonal() {
           const e = ESTADO_UI[r.estado] || ESTADO_UI.agendada;
           const esPend = r.estado === 'pendiente_checkin';
           const esUso = r.estado === 'en_uso';
+          const esImp3d = r.espacio_id === 'imp3d';
+          const puedeCheckin = !esUso && esImp3d;
           const rem = esPend && r.deadline_ts ? Math.max(0, r.deadline_ts - now) : 0;
           const horario = r.slot === 'DIA' ? '09:00 – 18:00' : `${r.bloque?.inicio} – ${r.bloque?.fin}`;
 
           return `
             <div class="rounded-3xl border-2 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 ${
-              esPend
-                ? 'bg-amber-400/15 border-amber-300/60 shadow-lg'
-                : esUso
-                  ? 'bg-emerald-400/10 border-emerald-400/50'
+              esUso
+                ? 'bg-emerald-400/10 border-emerald-400/50'
+                : puedeCheckin
+                  ? 'bg-amber-400/15 border-amber-300/60 shadow-lg'
                   : 'bg-white/5 border-white/15'
             }">
               <div class="min-w-0 flex-1">
@@ -507,40 +509,59 @@ function renderVistaPersonal() {
                   ${r.fecha === hoyStr ? 'Hoy' : fechaCorta(r.fecha)} · ${esc(horario)}
                 </div>
                 ${
-                  esPend
-                    ? `<div class="text-xs sm:text-sm font-bold text-amber-200/90 mt-1">
-                        Si no haces Check-in antes de 15 min, la sala se libera automáticamente.
+                  esUso
+                    ? `<div class="text-xs sm:text-sm font-bold text-emerald-200/90 mt-1">
+                        Check-in confirmado y enviado en vivo al Panel de la Municipalidad.
                       </div>`
-                    : ''
+                    : puedeCheckin
+                      ? `<div class="text-xs sm:text-sm font-bold text-amber-200/90 mt-1">
+                          Check-in habilitado · Tolerancia de 15 min antes de liberación automática.
+                        </div>`
+                      : `<div class="text-xs sm:text-sm font-semibold text-white/55 mt-1 flex items-center gap-1.5">
+                          <i data-lucide="clock" class="w-3.5 h-3.5 text-provi-300 shrink-0"></i>
+                          <span>El Check-in se habilita automáticamente 15 min antes del inicio del bloque.</span>
+                        </div>`
                 }
               </div>
 
               <div class="flex flex-wrap items-center gap-3">
                 ${
-                  esPend
-                    ? `<div class="text-right pr-2">
-                        <div class="text-[11px] font-extrabold text-amber-200/80 uppercase">Tiempo restante</div>
-                        <div class="text-3xl sm:text-4xl font-black tabular ${rem < 3 * 60000 ? 'text-rose-300' : 'text-amber-200'}"
-                          data-totem-timer="${r._id}" data-deadline-ts="${r.deadline_ts}">${fmtTimer(rem)}</div>
-                      </div>
-                      <button type="button" onclick="confirmarMiReservaTotem('${r._id}')"
-                        class="touch-btn rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black px-7 py-4 text-xl flex items-center gap-2.5 shadow-lg">
-                        <i data-lucide="circle-check-big" class="w-7 h-7"></i>
-                        <span>Hacer Check-in</span>
-                      </button>
-                      <button type="button" onclick="liberarMiReservaTotem('${r._id}')"
-                        class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 font-extrabold px-5 py-4 text-lg flex items-center gap-2">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                        <span>Liberar Reserva</span>
+                  esUso
+                    ? `<button type="button" onclick="liberarMiReservaTotem('${r._id}', true)"
+                        class="touch-btn rounded-2xl bg-amber-400 hover:bg-amber-300 text-navy-950 font-black px-6 py-4 text-lg flex items-center gap-2 shadow">
+                        <i data-lucide="log-out" class="w-5 h-5"></i>
+                        <span>Liberar / Registrar Salida</span>
                       </button>`
-                    : esUso
-                      ? `<button type="button" onclick="liberarMiReservaTotem('${r._id}', true)"
-                          class="touch-btn rounded-2xl bg-amber-400 hover:bg-amber-300 text-navy-950 font-black px-6 py-4 text-lg flex items-center gap-2 shadow">
-                          <i data-lucide="log-out" class="w-5 h-5"></i>
-                          <span>Liberar / Registrar Salida</span>
+                    : puedeCheckin
+                      ? `${
+                          esPend && r.deadline_ts
+                            ? `<div class="text-right pr-2">
+                                <div class="text-[11px] font-extrabold text-amber-200/80 uppercase">Tiempo restante</div>
+                                <div class="text-3xl sm:text-4xl font-black tabular ${rem < 3 * 60000 ? 'text-rose-300' : 'text-amber-200'}"
+                                  data-totem-timer="${r._id}" data-deadline-ts="${r.deadline_ts}">${fmtTimer(rem)}</div>
+                              </div>`
+                            : ''
+                        }
+                        <button type="button" onclick="confirmarMiReservaTotem('${r._id}')"
+                          class="touch-btn rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black px-7 py-4 text-xl flex items-center gap-2.5 shadow-lg">
+                          <i data-lucide="circle-check-big" class="w-7 h-7"></i>
+                          <span>Hacer Check-in</span>
+                        </button>
+                        <button type="button" onclick="liberarMiReservaTotem('${r._id}')"
+                          class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 font-extrabold px-5 py-4 text-lg flex items-center gap-2">
+                          <i data-lucide="x" class="w-5 h-5"></i>
+                          <span>Liberar Reserva</span>
                         </button>`
-                      : `<button type="button" onclick="liberarMiReservaTotem('${r._id}')"
-                          class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 font-extrabold px-5 py-3.5 text-base flex items-center gap-2">
+                      : `<button type="button" disabled aria-disabled="true" title="Disponible 15 minutos antes del bloque"
+                          class="rounded-2xl bg-white/10 border border-white/15 text-white/45 font-extrabold px-5 py-3.5 text-base flex items-center gap-2.5 cursor-not-allowed select-none opacity-65">
+                          <i data-lucide="lock" class="w-5 h-5 shrink-0"></i>
+                          <span class="text-left leading-tight">
+                            <span class="block">Hacer Check-in</span>
+                            <span class="block text-[10px] font-bold text-white/45 uppercase tracking-wide">Se activa 15 min antes</span>
+                          </span>
+                        </button>
+                        <button type="button" onclick="liberarMiReservaTotem('${r._id}')"
+                          class="touch-btn rounded-2xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 font-extrabold px-5 py-4 text-base flex items-center gap-2">
                           <i data-lucide="trash-2" class="w-5 h-5"></i>
                           <span>Liberar Reserva</span>
                         </button>`
